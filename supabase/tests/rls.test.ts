@@ -286,3 +286,48 @@ describe("посторонние (регрессия: NULL в проверке �
     expect(o.name).toBe("LSPD");
   });
 });
+
+describe("публичная ссылка на итог недели", () => {
+  const payload = { orgName: "LSPD", rows: [{ name: "PB One", net: 1000 }] };
+  let token = "";
+
+  it("публикует только руководство; начальник и посторонние — нет", async () => {
+    await fails(U.head, "select publish_week($1, '2026-09-21', $2)", [orgA, payload]);
+    await fails(U.other, "select publish_week($1, '2026-09-21', $2)", [orgA, payload]);
+    await fails(null, "select publish_week($1, '2026-09-21', $2)", [orgA, payload]);
+    [{ publish_week: token }] = await as<{ publish_week: string }>(U.deputy, "select publish_week($1, '2026-09-21', $2)", [orgA, payload]);
+    expect(token).toHaveLength(32);
+  });
+
+  it("по ссылке без входа видна только опубликованная таблица", async () => {
+    const [{ get_public_week: w }] = await as<{ get_public_week: { payload: typeof payload; weekStart: string } }>(null, "select get_public_week($1)", [token]);
+    expect(w.payload).toEqual(payload);
+    expect(w.weekStart).toBe("2026-09-21");
+    await fails(null, "select * from public_links");
+    expect(await as(U.head, "select * from public_links")).toEqual([]);
+    const [{ get_public_week: bad }] = await as<{ get_public_week: unknown }>(null, "select get_public_week('nope')");
+    expect(bad).toBeNull();
+  });
+
+  it("повторная публикация обновляет ту же ссылку", async () => {
+    const [{ publish_week: again }] = await as<{ publish_week: string }>(U.leader, "select publish_week($1, '2026-09-21', $2)", [orgA, { ...payload, v: 2 }]);
+    expect(again).toBe(token);
+  });
+
+  it("отозванная ссылка перестаёт открываться", async () => {
+    await fails(U.head, "select revoke_public_link($1, '2026-09-21')", [orgA]);
+    await as(U.leader, "select revoke_public_link($1, '2026-09-21')", [orgA]);
+    const [{ get_public_week: w }] = await as<{ get_public_week: unknown }>(null, "select get_public_week($1)", [token]);
+    expect(w).toBeNull();
+  });
+});
+
+describe("удаление организации", () => {
+  it("только суперадмин и только с точным названием", async () => {
+    const [{ create_organization: org }] = await as<{ create_organization: string }>(U.root, "select create_organization('Удалить меня','DEL',$1,'2026-10-05')", [CONFIG]);
+    await fails(U.admin, "select delete_organization($1, 'Удалить меня')", [org]);
+    await fails(U.root, "select delete_organization($1, 'Удалить')", [org]);
+    await as(U.root, "select delete_organization($1, 'Удалить меня')", [org]);
+    expect(await as(U.admin, "select id from organizations where id = $1", [org])).toEqual([]);
+  });
+});

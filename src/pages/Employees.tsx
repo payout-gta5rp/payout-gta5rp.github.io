@@ -9,6 +9,7 @@ import { cn, money, period, periodShort } from "@/lib/format";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
 import { useUi } from "@/uiStore";
+import { useAccess } from "@/access";
 
 export function EmployeesPage({ id }: { id?: string }) {
   if (id) return <EmployeeCard id={id} />;
@@ -35,6 +36,7 @@ function EmployeesList() {
   const config = useStore((s) => s.config);
   const employees = useStore((s) => s.employees);
   const setUi = useUi((s) => s.set);
+  const canEdit = useAccess().editEmployees;
   const calc = useCurrentCalc();
   const hist = useHistory();
   const [q, setQ] = useState("");
@@ -59,14 +61,16 @@ function EmployeesList() {
         title="Сотрудники"
         subtitle={`${employees.length} в реестре · ${employees.filter((e) => e.active).length} участвуют в премии${noPassport ? ` · ${noPassport} без паспорта` : ""}`}
         actions={
-          <>
-            <Button onClick={() => setImporting(true)}>
-              <ClipboardPaste size={16} /> Импорт из таблицы
-            </Button>
-            <Button variant="primary" onClick={() => setUi({ employeeForm: {} })}>
-              <Plus size={16} /> Добавить
-            </Button>
-          </>
+          canEdit && (
+            <>
+              <Button onClick={() => setImporting(true)}>
+                <ClipboardPaste size={16} /> Импорт из таблицы
+              </Button>
+              <Button variant="primary" onClick={() => setUi({ employeeForm: {} })}>
+                <Plus size={16} /> Добавить
+              </Button>
+            </>
+          )
         }
       />
       <Modal
@@ -145,6 +149,7 @@ function EmployeesList() {
                     <td className="px-2 font-mono text-fg-2">{e.passport || <span className="text-bad">—</span>}</td>
                     <td className="px-2">
                       <button
+                        disabled={!canEdit}
                         onClick={() => useStore.getState().updateEmployee(e.id, { active: !e.active })}
                         className={cn(
                           "relative h-5 w-9 cursor-pointer rounded-full transition",
@@ -161,7 +166,7 @@ function EmployeesList() {
                       <span className="ml-1.5 text-[11px] text-faint">{h?.weeks ?? 0} нед</span>
                     </td>
                     <td className="px-4 text-right">
-                      <div className="flex justify-end gap-1 opacity-0 transition group-hover:opacity-100">
+                      <div className={cn("flex justify-end gap-1 opacity-0 transition group-hover:opacity-100", !canEdit && "hidden")}>
                         <button onClick={() => setUi({ employeeForm: { id: e.id } })} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-white/[0.06] hover:text-fg">
                           <Pencil size={15} />
                         </button>
@@ -213,6 +218,7 @@ function EmployeeCard({ id }: { id: string }) {
   const config = useStore((s) => s.config);
   const start = useStore((s) => s.current.start);
   const setUi = useUi((s) => s.set);
+  const canEdit = useAccess().editEmployees;
   const archive = useArchiveCalcs();
   const calc = useCurrentCalc();
 
@@ -257,9 +263,11 @@ function EmployeeCard({ id }: { id: string }) {
               {!emp.active && <Badge color="#fb7185">не в премии</Badge>}
             </div>
           </div>
-          <Button onClick={() => setUi({ employeeForm: { id } })}>
-            <Pencil size={15} /> Изменить
-          </Button>
+          {canEdit && (
+            <Button onClick={() => setUi({ employeeForm: { id } })}>
+              <Pencil size={15} /> Изменить
+            </Button>
+          )}
         </div>
       </Card>
 

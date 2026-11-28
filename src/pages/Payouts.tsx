@@ -8,6 +8,7 @@ import { downloadCurrentReport } from "@/export/report";
 import { groupByDept, useCurrentCalc } from "@/hooks";
 import { cn, dmy, money, period } from "@/lib/format";
 import { useStore } from "@/store";
+import { useAccess } from "@/access";
 import { useUi } from "@/uiStore";
 
 export function PayoutsPage() {
@@ -22,6 +23,7 @@ export function PayoutsPage() {
   const [q, setQ] = useState("");
   const [drawer, setDrawer] = useState<string | null>(null);
   const cur = config.rules.currency;
+  const access = useAccess();
 
   const groups = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -60,13 +62,16 @@ export function PayoutsPage() {
             >
               <FileSpreadsheet size={16} className="text-good" /> Отчёт .xlsx
             </Button>
-            <Button variant="primary" onClick={() => setUi({ closeWeek: true })}>
-              Закрыть неделю
-            </Button>
+            {access.closeWeek && (
+              <Button variant="primary" onClick={() => setUi({ closeWeek: true })}>
+                Закрыть неделю
+              </Button>
+            )}
           </>
         }
       />
 
+      <fieldset disabled={!access.editPayouts} className="contents">
       <Card className="relative mb-5 overflow-hidden p-5">
         <div className="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
@@ -243,6 +248,7 @@ export function PayoutsPage() {
           })}
         </div>
       )}
+      </fieldset>
       <EmployeeDrawer id={drawer} onClose={() => setDrawer(null)} />
     </div>
   );

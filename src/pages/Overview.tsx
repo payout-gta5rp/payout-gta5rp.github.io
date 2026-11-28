@@ -1,5 +1,5 @@
 import { ArrowRight, Calculator, Crown, FileSpreadsheet, History, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ShareBars, Sparkline, WeekBars } from "@/components/charts";
 import { Avatar, Button, Card, Progress, Segmented, Stat } from "@/components/ui";
@@ -8,6 +8,8 @@ import { useArchiveCalcs, useCurrentCalc } from "@/hooks";
 import { cn, money, period, periodShort, plural, timeAgo } from "@/lib/format";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
+import { useCloud } from "@/cloud/session";
+import { auditText } from "@/cloud/auditText";
 
 type Range = "4" | "8" | "12" | "all";
 
@@ -15,7 +17,15 @@ export function OverviewPage() {
   const config = useStore((s) => s.config);
   const employees = useStore((s) => s.employees);
   const start = useStore((s) => s.current.start);
-  const log = useStore((s) => s.log);
+  const localLog = useStore((s) => s.log);
+  const audit = useCloud((s) => s.audit);
+  const cloudOn = useCloud((s) => s.status) !== "off";
+  useEffect(() => {
+    if (cloudOn) void useCloud.getState().reloadAudit();
+  }, [cloudOn]);
+  const log = cloudOn
+    ? audit.map((r) => ({ id: String(r.id), at: r.at, text: auditText(r, employees, config) }))
+    : localLog;
   const demo = useStore((s) => s.demo);
   const calc = useCurrentCalc();
   const archive = useArchiveCalcs();

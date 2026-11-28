@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Building2, Download, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import { SCHEMA_VERSION, migrateWorkspace } from "@/data/migrate";
 import { useUi } from "@/uiStore";
+import { useAccess } from "@/access";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { calcWeek } from "@/engine/calc";
 import type { Employee, Entry } from "@/engine/types";
@@ -24,6 +25,8 @@ const TABS = [
 ];
 
 export function SettingsPage({ tab = "general" }: { tab?: string }) {
+  const access = useAccess();
+  const locked = !access.editSettings;
   return (
     <div>
       <PageHeader
@@ -33,11 +36,18 @@ export function SettingsPage({ tab = "general" }: { tab?: string }) {
       <div className="mb-5 max-w-full overflow-x-auto">
         <Segmented value={tab} onChange={(v) => go({ name: "settings", tab: v })} options={TABS} />
       </div>
-      {tab === "general" && <General />}
-      {tab === "departments" && <Departments />}
-      {tab === "positions" && <Positions />}
-      {tab === "actions" && <Actions />}
-      {tab === "methods" && <Methods />}
+      {locked && tab !== "data" && (
+        <div className="mb-4 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-fg-2">
+          Только просмотр: настройки меняет лидер организации.
+        </div>
+      )}
+      <fieldset disabled={locked && tab !== "data"} className="contents">
+        {tab === "general" && <General />}
+        {tab === "departments" && <Departments />}
+        {tab === "positions" && <Positions />}
+        {tab === "actions" && <Actions />}
+        {tab === "methods" && <Methods />}
+      </fieldset>
       {tab === "data" && <Data />}
     </div>
   );
@@ -718,6 +728,7 @@ function Data() {
   const demo = useStore((s) => s.demo);
   const archiveLen = useStore((s) => s.archive.length);
   const [pending, setPending] = useState<Pending | null>(null);
+  const access = useAccess();
   const fileRef = useRef<HTMLInputElement>(null);
   const cfgRef = useRef<HTMLInputElement>(null);
   const setUi = useUi((s) => s.set);
@@ -764,14 +775,21 @@ function Data() {
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <Section title="Резервная копия" text="Пока данные хранятся в этом браузере. Сохраняйте копию — так их можно перенести на другой компьютер.">
+      <Section
+        title="Резервная копия"
+        text={
+          access.cloud
+            ? "Данные хранятся на сервере, копии базы делаются автоматически. Здесь можно скачать свою копию организации."
+            : "Пока данные хранятся в этом браузере. Сохраняйте копию — так их можно перенести на другой компьютер."
+        }
+      >
         <div className="flex flex-wrap gap-2">
           <Button onClick={exportJson}>
             <Download size={15} /> Скачать копию .json
           </Button>
-          <Button onClick={() => fileRef.current?.click()}>
+          {!access.cloud && <Button onClick={() => fileRef.current?.click()}>
             <Upload size={15} /> Загрузить из файла
-          </Button>
+          </Button>}
           <input ref={fileRef} type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
         </div>
       </Section>
@@ -783,15 +801,16 @@ function Data() {
           <Button onClick={exportConfig}>
             <Download size={15} /> Скачать настройки
           </Button>
-          <Button onClick={() => cfgRef.current?.click()}>
+          {access.editSettings && <Button onClick={() => cfgRef.current?.click()}>
             <Upload size={15} /> Применить настройки из файла
-          </Button>
+          </Button>}
           <input ref={cfgRef} type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0] && importConfig(e.target.files[0])} />
         </div>
         <p className="mt-3 text-xs text-muted">
           При применении сотрудники остаются; если их отдела или должности нет в новых настройках — подбирается совпадающая по названию.
         </p>
       </Section>
+      {!access.cloud && <>
       <Section title="Новая организация" text="Пошаговый мастер: модель расчёта, название, отделы и должности, импорт сотрудников. Текущие данные будут заменены.">
         <Button variant="primary" onClick={() => setUi({ wizard: true })}>
           <Building2 size={16} /> Создать организацию
@@ -803,6 +822,7 @@ function Data() {
         </Button>
       </Section>
       {import.meta.env.DEV && <DevDemos onPick={setPending} demo={!!demo} archiveLen={archiveLen} />}
+      </>}
       <Modal
         open={!!pending}
         onClose={() => setPending(null)}

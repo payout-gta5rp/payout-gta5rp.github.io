@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useCurrentCalc } from "@/hooks";
 import { cn, money } from "@/lib/format";
 import { useStore } from "@/store";
+import { useAccess } from "@/access";
 import { Avatar, Badge, Button, Input, Segmented } from "./ui";
 
 export function EmployeeDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -35,6 +36,7 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
   const st = useStore.getState();
   const calc = useCurrentCalc();
   const line = calc.lines[id];
+  const canEdit = useAccess().editPayouts;
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
 
@@ -76,6 +78,7 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
         </button>
       </div>
 
+      <fieldset disabled={!canEdit} className="contents">
       <div className="flex-1 space-y-6 overflow-auto p-5">
         {/* Как посчитано */}
         <section>
@@ -195,11 +198,12 @@ function DrawerBody({ id, onClose }: { id: string; onClose: () => void }) {
         </section>
       </div>
 
-      <div className="border-t border-white/[0.06] p-4">
+      {canEdit && <div className="border-t border-white/[0.06] p-4">
         <Button variant="ghost" className="w-full text-muted" onClick={() => st.clearEmployeeWeek(id)}>
           <Eraser size={15} /> Очистить данные недели сотрудника
         </Button>
-      </div>
+      </div>}
+      </fieldset>
     </>
   );
 }

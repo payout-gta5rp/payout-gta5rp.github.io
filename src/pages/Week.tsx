@@ -5,6 +5,7 @@ import { Avatar, Badge, Button, Card, Dot, Input, Kbd, PageHeader, Segmented, St
 import { groupByDept, useCurrentCalc } from "@/hooks";
 import { cn, money, period, plural } from "@/lib/format";
 import { useStore } from "@/store";
+import { useAccess } from "@/access";
 import { useUi } from "@/uiStore";
 import type { ActionDef, CalcWarning, Department, Employee } from "@/engine/types";
 
@@ -20,6 +21,10 @@ export function WeekPage() {
   const st = useStore.getState();
   const calc = useCurrentCalc();
   const setUi = useUi((s) => s.set);
+  const access = useAccess();
+  const canEdit = access.editInputs && !access.readOnly;
+  const showMoney = access.seeMoney;
+  const scope = access.deptScope;
 
   const [deptFilter, setDeptFilter] = useState<string>("all");
   const [q, setQ] = useState("");
@@ -38,6 +43,7 @@ export function WeekPage() {
       config.positions.map((p) => p.id),
     )
       .filter((g) => deptFilter === "all" || g.dept.id === deptFilter)
+      .filter((g) => !scope || scope.includes(g.dept.id))
       .map((g) => ({
         ...g,
         employees: query
@@ -45,7 +51,7 @@ export function WeekPage() {
           : g.employees,
       }))
       .filter((g) => !query || g.employees.length);
-  }, [config, employees, deptFilter, q]);
+  }, [config, employees, deptFilter, q, scope]);
 
   const rows = useMemo(() => groups.flatMap((g) => g.employees), [groups]);
   const deptOf = useMemo(() => new Map(config.departments.map((d) => [d.id, d])), [config.departments]);
@@ -125,7 +131,7 @@ export function WeekPage() {
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (drawer || useUi.getState().palette || useUi.getState().closeWeek || useUi.getState().employeeForm) return;
+      if (!canEdit || drawer || useUi.getState().palette || useUi.getState().closeWeek || useUi.getState().employeeForm) return;
       const t = e.target as HTMLElement;
       if (t?.closest?.("input, textarea, select")) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -205,18 +211,23 @@ export function WeekPage() {
               <CalendarDays size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="date"
+                disabled={!access.closeWeek}
                 value={start}
                 onChange={(e) => e.target.value && st.setWeekStart(e.target.value)}
                 className="h-9 cursor-pointer rounded-xl border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm text-fg outline-none [color-scheme:dark] focus:border-accent/60"
                 title="Начало недели"
               />
             </label>
-            <Button onClick={() => setUi({ employeeForm: { deptId: deptFilter !== "all" ? deptFilter : undefined } })}>
-              <Plus size={16} /> Сотрудник
-            </Button>
-            <Button variant="primary" onClick={() => setUi({ closeWeek: true })}>
-              Закрыть неделю
-            </Button>
+            {access.editEmployees && (
+              <Button onClick={() => setUi({ employeeForm: { deptId: deptFilter !== "all" ? deptFilter : undefined } })}>
+                <Plus size={16} /> Сотрудник
+              </Button>
+            )}
+            {access.closeWeek && (
+              <Button variant="primary" onClick={() => setUi({ closeWeek: true })}>
+                Закрыть неделю
+              </Button>
+            )}
           </>
         }
       />
@@ -249,7 +260,11 @@ export function WeekPage() {
             accent="#22d3ee"
           />
         )}
-        <Stat label="Начислено" icon={<Sparkles size={14} />} value={money(calc.totals.gross)} sub={`к выдаче ${money(calc.totals.net, cur)}`} accent="#34d399" />
+        {showMoney ? (
+          <Stat label="Начислено" icon={<Sparkles size={14} />} value={money(calc.totals.gross)} sub={`к выдаче ${money(calc.totals.net, cur)}`} accent="#34d399" />
+        ) : (
+          <Stat label="Действий внесено" icon={<Sparkles size={14} />} value={[...colTotals.values()].reduce((a, b) => a + b, 0).toLocaleString("ru-RU")} sub="по вашим отделам" accent="#34d399" />
+        )}
         <Stat
           label="Лидер недели"
           icon={<Crown size={14} />}
@@ -373,7 +388,7 @@ export function WeekPage() {
                 <th className="sticky right-0 z-30 min-w-[210px] border-b border-l border-white/[0.07] bg-ink-850 px-4 py-2 text-right text-xs font-medium text-muted">
                   <div className="flex justify-end gap-6">
                     {modes.has("points") && <span className="w-12">Баллы</span>}
-                    <span className="w-24">Начислено</span>
+                    {showMoney && <span className="w-24">Начислено</span>}
                   </div>
                 </th>
               </tr>
@@ -388,6 +403,9 @@ export function WeekPage() {
                   calc={calc}
                   currency={cur}
                   showPoints={modes.has("points")}
+                  showMoney={showMoney}
+                  canEdit={canEdit}
+                  canAdd={access.editEmployees}
                   positions={config.positions}
                   sel={sel}
                   edit={edit}
@@ -395,10 +413,12 @@ export function WeekPage() {
                   valueOf={valueOf}
                   maxOf={(c) => actionById.get(c)?.maxPerWeek ?? null}
                   onSelect={(row, col) => {
+                    if (!canEdit) return;
                     setSel({ row, col });
                     setEdit(null);
                   }}
                   onEdit={(row, col) => {
+                    if (!canEdit) return;
                     setSel({ row, col });
                     const emp = rows.find((r) => r.id === row)!;
                     setEdit(String(valueOf(emp, col) || ""));
@@ -413,7 +433,7 @@ export function WeekPage() {
                     else if (dir === "up") move(-1, 0);
                   }}
                   onCancel={() => setEdit(null)}
-                  onOpen={setDrawer}
+                  onOpen={showMoney ? setDrawer : () => {}}
                   onAdd={() => setUi({ employeeForm: { deptId: g.dept.id } })}
                 />
               ))}
@@ -439,7 +459,7 @@ export function WeekPage() {
                   <td className="sticky right-0 z-30 border-l border-t border-white/[0.07] bg-ink-850 px-4 py-2.5">
                     <div className="num flex justify-end gap-6 font-mono text-[13px] font-semibold">
                       {modes.has("points") && <span className="w-12 text-right">{calc.totals.points}</span>}
-                      <span className="w-24 text-right">{money(calc.totals.gross)}</span>
+                      {showMoney && <span className="w-24 text-right">{money(calc.totals.gross)}</span>}
                     </div>
                   </td>
                 </tr>
@@ -486,6 +506,9 @@ function Warnings({ items, onOpen }: { items: CalcWarning[]; onOpen: (id: string
 }
 
 function DeptBlock(props: {
+  showMoney: boolean;
+  canEdit: boolean;
+  canAdd: boolean;
   dept: Department;
   employees: Employee[];
   cols: ColKey[];
@@ -523,6 +546,7 @@ function DeptBlock(props: {
             )}
             {shareWarn && (dt?.shareSum ?? 0) > 0 && (
               <button
+                disabled={!props.canEdit}
                 onClick={() => useStore.getState().normalizeDeptShares(dept.id)}
                 title="Пропорционально растянуть % вклада до 100%"
                 className="cursor-pointer rounded-md bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn hover:bg-warn/20"
@@ -531,20 +555,22 @@ function DeptBlock(props: {
               </button>
             )}
             {dept.mode === "fixed" && <Badge>ставки</Badge>}
-            <button
-              onClick={props.onAdd}
-              className="ml-1 grid size-6 cursor-pointer place-items-center rounded-md text-muted opacity-60 hover:bg-white/[0.06] hover:text-fg hover:opacity-100"
-              title="Добавить сотрудника в отдел"
-            >
-              <Plus size={14} />
-            </button>
+            {props.canAdd && (
+              <button
+                onClick={props.onAdd}
+                className="ml-1 grid size-6 cursor-pointer place-items-center rounded-md text-muted opacity-60 hover:bg-white/[0.06] hover:text-fg hover:opacity-100"
+                title="Добавить сотрудника в отдел"
+              >
+                <Plus size={14} />
+              </button>
+            )}
           </div>
         </td>
         <td colSpan={cols.length} className="border-b border-white/[0.05] bg-ink-900/40" />
         <td className="sticky right-0 z-10 border-b border-l border-white/[0.05] bg-ink-900/95 px-4 pb-2 pt-4 backdrop-blur">
           <div className="num flex justify-end gap-6 font-mono text-xs text-muted">
             {props.showPoints && <span className="w-12 text-right">{dt?.points ?? 0}</span>}
-            <span className="w-24 text-right">{money(dt?.gross ?? 0)}</span>
+            {props.showMoney && <span className="w-24 text-right">{money(dt?.gross ?? 0)}</span>}
           </div>
         </td>
       </tr>
@@ -623,12 +649,14 @@ function DeptBlock(props: {
                 {props.showPoints && (
                   <span className={cn("w-12 text-right text-[13px]", line?.points ? "text-fg-2" : "text-faint")}>{line?.points ?? 0}</span>
                 )}
-                <span className={cn("flex w-24 flex-col items-end text-[13.5px] font-semibold leading-tight", line?.gross ? "text-fg" : "text-faint")}>
-                  {money(line?.gross ?? 0)}
-                  {line?.capped && (
-                    <span className="font-sans text-[9px] font-semibold uppercase tracking-wider text-warn">лимит</span>
-                  )}
-                </span>
+                {props.showMoney && (
+                  <span className={cn("flex w-24 flex-col items-end text-[13.5px] font-semibold leading-tight", line?.gross ? "text-fg" : "text-faint")}>
+                    {money(line?.gross ?? 0)}
+                    {line?.capped && (
+                      <span className="font-sans text-[9px] font-semibold uppercase tracking-wider text-warn">лимит</span>
+                    )}
+                  </span>
+                )}
               </button>
             </td>
           </tr>

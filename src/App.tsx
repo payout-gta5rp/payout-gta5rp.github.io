@@ -15,6 +15,7 @@ import { EmployeesPage } from "@/pages/Employees";
 import { MembersPage } from "@/pages/Members";
 import { OverviewPage } from "@/pages/Overview";
 import { PayoutsPage } from "@/pages/Payouts";
+import { PublicWeekPage } from "@/pages/PublicWeek";
 import { SettingsPage } from "@/pages/Settings";
 import { WeekPage } from "@/pages/Week";
 import { useStore } from "@/store";
@@ -40,7 +41,10 @@ export function App() {
   }, [route, status]);
 
   let body;
-  if (status === "off") {
+  if (route.name === "p" && route.id) {
+    // Публичная ссылка на итог: открывается без входа
+    body = <PublicWeekPage token={route.id} />;
+  } else if (status === "off") {
     body = onboarded ? <Main route={route} /> : <Welcome />;
   } else if (status === "loading") body = <LoadingScreen />;
   else if (status === "signedOut") body = <LoginScreen invited={route.name === "invite"} />;
@@ -82,12 +86,12 @@ function Main({ route }: { route: Route }) {
   // Начальник отдела видит только ввод
   const allowed =
     a.role === "head"
-      ? route.name === "week"
+      ? route.name === "week" || (route.name === "admin" && !!a.platform)
       : route.name === "members"
         ? a.manageMembers
         : route.name === "admin"
           ? !!a.platform
-          : route.name !== "invite";
+          : route.name !== "invite" && route.name !== "p";
   useEffect(() => {
     if (!allowed) go({ name: a.role === "head" ? "week" : "overview" });
   }, [allowed, a.role]);

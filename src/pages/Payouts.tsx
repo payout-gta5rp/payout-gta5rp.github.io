@@ -9,6 +9,8 @@ import { groupByDept, useCurrentCalc } from "@/hooks";
 import { cn, dmy, money, period } from "@/lib/format";
 import { useStore } from "@/store";
 import { useAccess } from "@/access";
+import { PublishLink } from "@/components/PublishLink";
+import { buildPublicPayload } from "@/lib/publicWeek";
 import { useUi } from "@/uiStore";
 
 export function PayoutsPage() {
@@ -55,6 +57,7 @@ export function PayoutsPage() {
         subtitle="Отмечайте выдачу одним кликом — дата проставится сама"
         actions={
           <>
+            <PublishLink start={start} closed={false} build={() => buildPublicPayload(config, employees, entries, start, false)} />
             <Button
               onClick={() =>
                 toast.promise(downloadCurrentReport(), { loading: "Готовлю отчёт…", success: "Отчёт .xlsx скачан", error: "Не получилось" })

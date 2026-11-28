@@ -47,7 +47,7 @@ const NAV: { route: Route; label: string; icon: ReactNode; key: string }[] = [
 function useNav() {
   const a = useAccess();
   return NAV.filter((n) => {
-    if (a.role === "head") return n.route.name === "week";
+    if (a.role === "head") return n.route.name === "week" || (n.route.name === "admin" && !!a.platform);
     if (n.route.name === "members") return a.cloud && a.manageMembers;
     if (n.route.name === "admin") return a.cloud && !!a.platform;
     return true;

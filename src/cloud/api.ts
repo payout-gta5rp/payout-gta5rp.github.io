@@ -223,7 +223,21 @@ export const rpc = {
   setPlatformRole: async (user: string, role: PlatformRole | null) =>
     check(await sb().rpc("set_platform_role", { p_user: user, p_role: role })),
   findProfiles: async (q: string) => check(await sb().rpc("find_profiles", { q })) as Profile[],
+  publishWeek: async (org: string, start: string, payload: unknown) =>
+    check(await sb().rpc("publish_week", { p_org: org, p_start: start, p_payload: payload })) as string,
+  revokeLink: async (org: string, start: string) => check(await sb().rpc("revoke_public_link", { p_org: org, p_start: start })),
+  getPublicWeek: async (token: string) =>
+    check(await sb().rpc("get_public_week", { p_token: token })) as { payload: unknown; updatedAt: string; weekStart: string } | null,
+  deleteOrganization: async (org: string, name: string) =>
+    check(await sb().rpc("delete_organization", { p_org: org, p_confirm_name: name })),
 };
+
+export async function loadPublicLink(org: string, start: string) {
+  const r = await sb().from("public_links").select("token, updated_at, revoked_at").eq("org_id", org).eq("week_start", start).maybeSingle();
+  return check(r) as { token: string; updated_at: string; revoked_at: string | null } | null;
+}
+
+export const publicLink = (token: string) => `${location.origin}${location.pathname}#/p/${token}`;
 
 export async function loadMembers(org: string): Promise<Member[]> {
   const rows = check(await sb().from("memberships").select("user_id, role, dept_ids, created_at").eq("org_id", org)) as Member[];

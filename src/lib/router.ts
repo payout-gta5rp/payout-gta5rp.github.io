@@ -9,7 +9,8 @@ export type Route =
   | { name: "settings"; tab?: string }
   | { name: "members" }
   | { name: "admin" }
-  | { name: "invite"; id?: string };
+  | { name: "invite"; id?: string }
+  | { name: "p"; id?: string };
 
 export function parse(hash: string): Route {
   const [name, arg] = hash.replace(/^#\/?/, "").split("/");
@@ -30,6 +31,8 @@ export function parse(hash: string): Route {
       return { name: "admin" };
     case "invite":
       return { name: "invite", id: arg };
+    case "p":
+      return { name: "p", id: arg };
     default:
       return { name: "overview" };
   }

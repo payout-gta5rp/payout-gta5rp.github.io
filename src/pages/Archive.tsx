@@ -8,6 +8,8 @@ import { cn, dmy, money, period } from "@/lib/format";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
 import { useAccess } from "@/access";
+import { PublishLink } from "@/components/PublishLink";
+import { buildPublicPayload } from "@/lib/publicWeek";
 
 export function ArchivePage({ id }: { id?: string }) {
   const items = useArchiveCalcs();
@@ -107,6 +109,7 @@ function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[n
         subtitle={`Закрыта ${new Date(week.closedAt).toLocaleString("ru-RU")} · только просмотр`}
         actions={
           <>
+            <PublishLink start={week.start} closed build={() => buildPublicPayload(week.config, week.members, week.entries, week.start, true)} />
             {isLast && canReopen && (
               <Button variant="ghost" onClick={() => setConfirm(true)}>
                 <RotateCcw size={15} /> Открыть заново

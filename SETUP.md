@@ -67,7 +67,12 @@ npx supabase@3.4.0 db push --remote
 |---|---|---|
 | Variables | `SUPABASE_URL` | Project URL |
 | Variables | `SUPABASE_ANON_KEY` | anon / publishable key |
-| Secrets | `SUPABASE_DB_URL` | Project Settings → Database → Connection string → **Session pooler** (с паролем) |
+| Secrets | `SUPABASE_DB_URL` | кнопка **Connect** → **Session pooler** (не Direct!), `[YOUR-PASSWORD]` заменить на пароль базы |
+
+`SUPABASE_DB_URL` должен выглядеть как `postgresql://postgres.<id проекта>:<пароль>@aws-….pooler.supabase.com:5432/postgres`.
+Строка **Direct connection** (`db.<id>.supabase.co`) не подойдёт: она только по IPv6, а у серверов GitHub IPv6 нет.
+Если в пароле есть `@ : / # ?` — закодируйте их (`@` → `%40`, `#` → `%23`) или смените пароль на буквенно-цифровой.
+После сохранения GitHub не показывает значение секрета — пустое поле при редактировании это нормально.
 
 Потом: репозиторий сайта → **Actions → «Сборка и публикация» → Run workflow**. После этого сайт работает в облачном режиме.
 Репозиторий `payout-backups` → **Actions** → запустите вручную «Резервная копия базы» и «Пинг базы», чтобы убедиться, что всё работает.

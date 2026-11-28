@@ -3,3 +3,7 @@ dist
 *.local
 .DS_Store
 *.tsbuildinfo
+
+# Служебные файлы агента и рабочие заметки — не в репозиторий
+.claude/
+PLAN.md

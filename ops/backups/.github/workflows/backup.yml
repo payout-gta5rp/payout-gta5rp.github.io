@@ -1,0 +1,38 @@
+# Еженедельная резервная копия базы Supabase в этот (приватный) репозиторий.
+# Каждая копия — отдельный коммит: история хранит все прошлые копии, а активность
+# в репозитории не даёт GitHub отключить расписание. Заодно это ещё один «пинг» базы.
+name: Резервная копия базы
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # каждый понедельник, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+      - name: Выгрузка
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$DB_URL" || { echo "Не задан секрет SUPABASE_DB_URL (см. README)"; exit 1; }
+          mkdir -p dumps
+          supabase db dump --remote="$DB_URL" -f dumps/schema.sql
+          supabase db dump --remote="$DB_URL" -f dumps/data.sql --data-only --use-copy --schema public,auth
+          supabase db dump --remote="$DB_URL" -f dumps/roles.sql --role-only
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > dumps/LAST_BACKUP
+      - name: Коммит
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dumps
+          git commit -m "Копия базы $(date -u +%F)" || echo "Изменений нет"
+          git push

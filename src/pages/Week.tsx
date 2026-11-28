@@ -190,7 +190,8 @@ export function WeekPage() {
     .filter((l) => config.departments.find((d) => d.id === l.deptId)?.mode !== "fixed" && l.gross > 0)
     .sort((a, b) => b.gross - a.gross)[0];
   const topEarner = topLine ? employees.find((e) => e.id === topLine.employeeId) : null;
-  const withPoints = Object.values(calc.lines).filter((l) => l.gross > 0).length;
+  // У начальника нет цены балла (сервер её не отдаёт), поэтому для него считаем тех, у кого есть баллы или %
+  const withPoints = Object.values(calc.lines).filter((l) => (showMoney ? l.gross > 0 : l.points > 0 || !!entries[l.employeeId]?.share)).length;
   const activeCount = employees.filter((e) => e.active).length;
   const cur = config.rules.currency;
   const selAction = sel && actionById.get(sel.col);
@@ -204,7 +205,7 @@ export function WeekPage() {
             <span className="text-gradient text-[22px]">{period(start)}</span>
           </span>
         }
-        subtitle="Выберите ячейку и вводите числа с клавиатуры — баллы и суммы пересчитываются мгновенно"
+        subtitle={`Выберите ячейку и вводите числа с клавиатуры — ${showMoney ? "баллы и суммы пересчитываются" : "баллы считаются"} мгновенно`}
         actions={
           <>
             <label className="relative">
@@ -234,7 +235,7 @@ export function WeekPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
-          label="В премии"
+          label={showMoney ? "В премии" : "Внесено"}
           icon={<Users size={14} />}
           value={
             <>
@@ -242,11 +243,11 @@ export function WeekPage() {
               <span className="text-base text-muted"> / {activeCount}</span>
             </>
           }
-          sub={`${plural(withPoints, "сотрудник", "сотрудника", "сотрудников")} с начислением`}
+          sub={`${plural(withPoints, "сотрудник", "сотрудника", "сотрудников")} ${showMoney ? "с начислением" : "с баллами"}`}
           accent="#8b6cff"
         />
         {hasPoints ? (
-          <Stat label="Баллы" icon={<Sigma size={14} />} value={calc.totals.points.toLocaleString("ru-RU")} sub={`цена балла ${money(config.rules.pointPrice, cur)}`} accent="#22d3ee" />
+          <Stat label="Баллы" icon={<Sigma size={14} />} value={calc.totals.points.toLocaleString("ru-RU")} sub={showMoney ? `цена балла ${money(config.rules.pointPrice, cur)}` : "по вашим отделам"} accent="#22d3ee" />
         ) : (
           <Stat
             label="Бюджет"
@@ -288,7 +289,7 @@ export function WeekPage() {
             onChange={setDeptFilter}
             options={[
               { value: "all", label: "Все отделы" },
-              ...config.departments.map((d) => ({
+              ...config.departments.filter((d) => !scope || scope.includes(d.id)).map((d) => ({
                 value: d.id,
                 label: (
                   <span className="flex items-center gap-1.5">
@@ -592,7 +593,7 @@ function DeptBlock(props: {
                   <div className="truncate text-[13.5px] font-medium leading-tight hover:underline decoration-white/30 underline-offset-2">{e.name}</div>
                   <div className="truncate text-[11px] text-muted">
                     {pos?.name}
-                    {pos && pos.multiplier !== 100 && <span className="ml-1 text-accent-2">×{pos.multiplier / 100}</span>}
+                    {pos?.multiplier != null && pos.multiplier !== 100 && <span className="ml-1 text-accent-2">×{pos.multiplier / 100}</span>}
                   </div>
                 </div>
               </button>

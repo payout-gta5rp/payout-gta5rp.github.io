@@ -33,7 +33,7 @@ npm run dev
 - `src/cloud/` — облачный режим: вход через Discord, загрузка организации, синхронизация и Realtime (Supabase).
 - `src/access.ts` — что показывать текущей роли (настоящие проверки — на сервере).
 - `supabase/migrations/` — схема базы, права (RLS), серверные функции; `supabase/tests/` — тесты прав на PGlite.
-- `ops/backups/` — содержимое приватного репозитория `payout-backups` (копии базы, пинг).
+- Резервные копии базы и пинг от паузы живут в отдельном приватном репозитории [`payout-gta5rp/payout-backups`](https://github.com/payout-gta5rp/payout-backups).
 - `src/export/report.ts` — отчёт `.xlsx`: «Итог», «Детализация» (живые формулы), «Тарифы».
 - `src/pages/` — экраны: обзор, ввод недели, ведомость, архив, сотрудники, настройки.
 

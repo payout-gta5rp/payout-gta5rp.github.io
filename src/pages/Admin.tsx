@@ -1,10 +1,10 @@
-import { ArrowRight, Building2, Crown, HardDriveUpload, Search, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowRight, Building2, Crown, HardDriveUpload, Search, ShieldCheck, ShieldOff, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAccess } from "@/access";
 import { inviteLink, loadPlatformAdmins, rpc, type PlatformRole, type Profile } from "@/cloud/api";
 import { createCloudOrganization, useCloud } from "@/cloud/session";
-import { Avatar, Badge, Button, Card, Input, PageHeader } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Input, Modal, PageHeader } from "@/components/ui";
 import { migrateWorkspace } from "@/data/migrate";
 import type { Workspace } from "@/data/templates";
 import { go } from "@/lib/router";
@@ -19,6 +19,7 @@ export function AdminPage() {
 
   if (!platform) return <div className="p-10 text-center text-sm text-muted">Раздел только для админов платформы.</div>;
 
+  const [toDelete, setToDelete] = useState<{ id: string; name: string } | null>(null);
   const leaderLink = async (orgId: string) => {
     try {
       const link = inviteLink(await rpc.createInvite(orgId, "leader"));
@@ -71,6 +72,15 @@ export function AdminPage() {
                 >
                   Открыть <ArrowRight size={14} />
                 </Button>
+                {platform === "superadmin" && (
+                  <button
+                    title="Удалить организацию"
+                    onClick={() => setToDelete({ id: o.id, name: o.name })}
+                    className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -81,6 +91,7 @@ export function AdminPage() {
           {platform === "superadmin" && <MigrateFromBrowser />}
         </div>
       </div>
+      <DeleteOrgModal org={toDelete} onClose={() => setToDelete(null)} />
     </div>
   );
 }
@@ -197,5 +208,56 @@ function MigrateFromBrowser() {
         <HardDriveUpload size={15} /> {busy ? "Переношу…" : "Перенести в облако"}
       </Button>
     </Card>
+  );
+}
+
+/** Удаление организации: нужно ввести её название — защита от случайного клика. */
+function DeleteOrgModal({ org, onClose }: { org: { id: string; name: string } | null; onClose: () => void }) {
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setTyped("");
+    onClose();
+  };
+  return (
+    <Modal
+      open={!!org}
+      onClose={close}
+      title="Удалить организацию?"
+      footer={
+        <>
+          <Button variant="ghost" onClick={close}>
+            Отмена
+          </Button>
+          <Button
+            variant="danger"
+            disabled={typed !== org?.name || busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await rpc.deleteOrganization(org!.id, typed);
+                toast.success(`«${org!.name}» удалена`);
+                close();
+                await useCloud.getState().refresh();
+                go({ name: "admin" });
+              } catch (e) {
+                toast.error((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Trash2 size={15} /> Удалить навсегда
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-fg-2">
+        Удалятся все данные «{org?.name}»: сотрудники, текущая неделя, архив, участники, публичные ссылки и журнал. Вернуть можно только из
+        резервной копии базы.
+      </p>
+      <p className="mt-4 mb-1.5 text-xs text-muted">Чтобы подтвердить, введите название организации:</p>
+      <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={org?.name} autoFocus />
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+import { cloudEnabled } from "@/cloud/client";
 import { addDays, emptyWorkspace, mondayOf, type Workspace } from "@/data/templates";
 import { calcWeek, emptyEntry, normalizeShares } from "@/engine/calc";
 import { SCHEMA_VERSION, migrateWorkspace } from "@/data/migrate";
@@ -41,8 +42,8 @@ interface State extends Workspace {
   setNote: (empId: Id, note: string) => void;
   clearEmployeeWeek: (empId: Id) => void;
   setWeekStart: (iso: string) => void;
-  closeWeek: () => ClosedWeek;
-  reopenLast: () => void;
+  closeWeek: () => Promise<ClosedWeek>;
+  reopenLast: () => Promise<void>;
   undo: () => void;
   redo: () => void;
 
@@ -56,6 +57,21 @@ interface State extends Workspace {
 }
 
 const HISTORY = 60;
+
+/** Облачный режим подменяет операции, которые должны выполняться на сервере. */
+interface CloudAdapter {
+  closeWeek: () => Promise<ClosedWeek>;
+  reopenLast: () => Promise<void>;
+}
+let cloudAdapter: CloudAdapter | null = null;
+export const setCloudAdapter = (a: CloudAdapter | null) => (cloudAdapter = a);
+
+const memory = new Map<string, string>();
+const memoryStorage: StateStorage = {
+  getItem: (k) => memory.get(k) ?? null,
+  setItem: (k, v) => void memory.set(k, v),
+  removeItem: (k) => void memory.delete(k),
+};
 
 export const useStore = create<State>()(
   persist(
@@ -189,7 +205,8 @@ export const useStore = create<State>()(
           }, `${empName(empId)}: данные недели очищены`),
         setWeekStart: (iso) => set({ current: { ...get().current, start: iso } }),
 
-        closeWeek: () => {
+        closeWeek: async () => {
+          if (cloudAdapter) return cloudAdapter.closeWeek();
           const s = get();
           const involved = new Set(Object.keys(s.current.entries));
           const members = s.employees.filter((e) => e.active || involved.has(e.id)).map((e) => ({ ...e }));
@@ -215,7 +232,8 @@ export const useStore = create<State>()(
           });
           return week;
         },
-        reopenLast: () => {
+        reopenLast: async () => {
+          if (cloudAdapter) return cloudAdapter.reopenLast();
           const s = get();
           const last = s.archive[s.archive.length - 1];
           if (!last) return;
@@ -280,6 +298,8 @@ export const useStore = create<State>()(
     },
     {
       name: "payout:v1",
+      // В облачном режиме данные живут на сервере — в браузер ничего не пишем
+      storage: createJSONStorage(() => (cloudEnabled ? memoryStorage : localStorage)),
       version: SCHEMA_VERSION,
       migrate: (persisted) => migrateWorkspace(persisted as Workspace) as never,
       partialize: (s) => ({

@@ -7,6 +7,7 @@ import { groupByDept, useArchiveCalcs } from "@/hooks";
 import { cn, dmy, money, period } from "@/lib/format";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
+import { useAccess } from "@/access";
 
 export function ArchivePage({ id }: { id?: string }) {
   const items = useArchiveCalcs();
@@ -86,6 +87,7 @@ const config = (w: { config: { departments: { id: string; name: string; color: s
 function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[number]; isLast: boolean }) {
   const { week, calc } = item;
   const [confirm, setConfirm] = useState(false);
+  const canReopen = useAccess().closeWeek;
   const cur = week.config.rules.currency;
   const groups = groupByDept(week.config.departments, week.members, week.config.positions.map((p) => p.id))
     .map((g) => ({ ...g, employees: g.employees.filter((e) => (calc.lines[e.id]?.gross ?? 0) > 0) }))
@@ -105,7 +107,7 @@ function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[n
         subtitle={`Закрыта ${new Date(week.closedAt).toLocaleString("ru-RU")} · только просмотр`}
         actions={
           <>
-            {isLast && (
+            {isLast && canReopen && (
               <Button variant="ghost" onClick={() => setConfirm(true)}>
                 <RotateCcw size={15} /> Открыть заново
               </Button>
@@ -155,11 +157,16 @@ function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[n
             </Button>
             <Button
               variant="danger"
-              onClick={() => {
-                useStore.getState().reopenLast();
-                setConfirm(false);
-                toast.success("Неделя снова открыта для правок");
-                go({ name: "week" });
+              onClick={async () => {
+                try {
+                  await useStore.getState().reopenLast();
+                  toast.success("Неделя снова открыта для правок");
+                  go({ name: "week" });
+                } catch (e) {
+                  toast.error((e as Error).message);
+                } finally {
+                  setConfirm(false);
+                }
               }}
             >
               Открыть заново

@@ -54,8 +54,18 @@ export function CloseWeekDialog() {
   ];
   const blocking = empty || (!force && (unpaid.length > 0 || duplicate));
 
+  const [busy, setBusy] = useState(false);
   const doClose = async () => {
-    const week = useStore.getState().closeWeek();
+    setBusy(true);
+    let week;
+    try {
+      week = await useStore.getState().closeWeek();
+    } catch (e) {
+      toast.error("Не удалось закрыть неделю: " + (e as Error).message);
+      return;
+    } finally {
+      setBusy(false);
+    }
     close();
     if (withReport) await downloadWeekReport(week);
     toast.success(`Неделя ${period(week.start)} закрыта`, {
@@ -78,8 +88,8 @@ export function CloseWeekDialog() {
           <Button variant="ghost" onClick={close}>
             Отмена
           </Button>
-          <Button variant="primary" onClick={doClose} disabled={blocking}>
-            Закрыть и открыть следующую
+          <Button variant="primary" onClick={doClose} disabled={blocking || busy}>
+            {busy ? "Закрываю…" : "Закрыть и открыть следующую"}
           </Button>
         </>
       }

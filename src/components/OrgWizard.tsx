@@ -2,7 +2,9 @@ import { ArrowLeft, ArrowRight, Building2, Check, FileJson, Plus, Sparkles, Tras
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { blankConfig, LSPD_CONFIG, SASPA_CONFIG } from "@/data/templates";
+import { blankConfig, LSPD_CONFIG, mondayOf, SASPA_CONFIG } from "@/data/templates";
+import { cloudEnabled } from "@/cloud/client";
+import { createCloudOrganization, useCloud } from "@/cloud/session";
 import { migrateWorkspace } from "@/data/migrate";
 import type { BaseMode, OrgConfig } from "@/engine/types";
 import { modeName } from "@/export/report";
@@ -95,7 +97,8 @@ function Body({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const finish = () => {
+  const [busy, setBusy] = useState(false);
+  const finish = async () => {
     const c = structuredClone(config);
     c.name = c.name.trim() || "Моя организация";
     c.short = c.short.trim() || c.name.slice(0, 5).toUpperCase();
@@ -106,6 +109,22 @@ function Body({ onClose }: { onClose: () => void }) {
       c.positions.push(...plan.newPositions);
     }
     const employees = (plan?.employees ?? []).map((e) => ({ ...e, id: uid() }));
+    if (cloudEnabled) {
+      // В облаке организацию создаёт суперадмин, затем приглашает лидера
+      setBusy(true);
+      try {
+        const id = await createCloudOrganization(c, employees, mondayOf(new Date()));
+        await useCloud.getState().selectOrg(id);
+        onClose();
+        toast.success(`${c.short} создана`, { description: "Теперь пригласите лидера" });
+        go({ name: "members" });
+      } catch (e) {
+        toast.error((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     useStore.getState().startOrganization(c, employees);
     onClose();
     toast.success(`${c.short} готова к работе`, { description: employees.length ? `Сотрудников: ${employees.length}` : "Добавьте сотрудников" });
@@ -123,7 +142,7 @@ function Body({ onClose }: { onClose: () => void }) {
           </div>
           <div>
             <div className="text-lg font-semibold">Новая организация</div>
-            <div className="text-xs text-muted">Текущие данные будут заменены — сохраните резервную копию, если нужно</div>
+            <div className="text-xs text-muted">{cloudEnabled ? "Организация создаётся в облаке, затем вы пригласите лидера" : "Текущие данные будут заменены — сохраните резервную копию, если нужно"}</div>
           </div>
         </div>
         <button onClick={onClose} className="cursor-pointer rounded-lg p-2 text-muted hover:bg-white/5 hover:text-fg">
@@ -341,7 +360,7 @@ function Body({ onClose }: { onClose: () => void }) {
             Дальше <ArrowRight size={16} />
           </Button>
         ) : (
-          <Button variant="primary" size="lg" onClick={finish}>
+          <Button variant="primary" size="lg" onClick={() => void finish()} disabled={busy}>
             <Check size={17} /> Создать {plan ? `· ${plan.employees.length} сотр.` : ""}
           </Button>
         )}

@@ -2,6 +2,10 @@ import { Command } from "cmdk";
 import {
   Archive,
   Building2,
+  ChevronsUpDown,
+  LogOut,
+  ShieldCheck,
+  UsersRound,
   Calculator,
   ChevronRight,
   FileSpreadsheet,
@@ -16,7 +20,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useAccess } from "@/access";
+import { useCloud } from "@/cloud/session";
 import { toast } from "sonner";
 import { useCurrentCalc } from "@/hooks";
 import { cn, money, period } from "@/lib/format";
@@ -33,7 +39,20 @@ const NAV: { route: Route; label: string; icon: ReactNode; key: string }[] = [
   { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4" },
   { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "5" },
   { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "6" },
+  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "7" },
+  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "8" },
 ];
+
+/** Пункты меню, доступные текущей роли. */
+function useNav() {
+  const a = useAccess();
+  return NAV.filter((n) => {
+    if (a.role === "head") return n.route.name === "week";
+    if (n.route.name === "members") return a.cloud && a.manageMembers;
+    if (n.route.name === "admin") return a.cloud && !!a.platform;
+    return true;
+  });
+}
 
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {
   const config = useStore((s) => s.config);
@@ -43,6 +62,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   const { undo, redo } = useStore.getState();
   const calc = useCurrentCalc();
   const ui = useUi();
+  const nav = useNav();
+  const access = useAccess();
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -58,14 +79,19 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       } else if (mod && !typing && e.code === "KeyY") {
         e.preventDefault();
         useStore.getState().redo();
-      } else if (e.altKey && /^[1-6]$/.test(e.key)) {
-        e.preventDefault();
-        go(NAV[Number(e.key) - 1].route);
+      } else if (e.altKey && /^[1-8]$/.test(e.key)) {
+        const item = navRef.current.find((n) => n.key === e.key);
+        if (item) {
+          e.preventDefault();
+          go(item.route);
+        }
       }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [ui]);
+  const navRef = useRef(nav);
+  navRef.current = nav;
 
   const paidShare = calc.totals.members ? calc.totals.paidCount / calc.totals.members : 0;
 
@@ -87,20 +113,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           </div>
         </a>
 
-        <div className="mb-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3">
-          <div className="flex items-center gap-2">
-            <div className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-[10px] font-bold tracking-wide">
-              {config.short.slice(0, 4)}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium">{config.short}</div>
-              <div className="truncate text-[11px] text-muted">{config.name}</div>
-            </div>
-          </div>
-        </div>
+        <OrgCard short={config.short} name={config.name} />
 
         <nav className="space-y-0.5">
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = n.route.name === route.name;
             return (
               <a
@@ -135,6 +151,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         </nav>
 
         <div className="mt-auto space-y-3">
+          {access.seeMoney && (
           <button
             onClick={() => go({ name: "payouts" })}
             className="w-full cursor-pointer rounded-xl border border-white/[0.06] bg-gradient-to-b from-white/[0.05] to-white/[0.02] p-3 text-left transition hover:border-white/[0.12]"
@@ -154,6 +171,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             </div>
             <Progress value={paidShare} className="mt-2" />
           </button>
+          )}
+          <UserCard />
           <button
             onClick={() => ui.set({ palette: true })}
             className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 text-[13px] text-muted transition hover:text-fg-2"
@@ -174,6 +193,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
             <span className="hidden md:inline">{config.short}</span>
             <ChevronRight size={14} className="hidden md:inline" />
             <span className="text-fg-2">{NAV.find((n) => n.route.name === route.name)?.label}</span>
+            <SavingDot />
           </div>
           <div className="ml-auto flex items-center gap-1">
             <button
@@ -203,7 +223,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
 
         {/* Мобильная навигация */}
         <nav className="flex gap-1 overflow-x-auto border-b border-white/[0.05] px-3 py-2 md:hidden">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <a
               key={n.route.name}
               href={href(n.route)}
@@ -244,6 +264,8 @@ function Palette() {
   const set = useUi((s) => s.set);
   const employees = useStore((s) => s.employees);
   const departments = useStore((s) => s.config.departments);
+  const nav = useNav();
+  const a = useAccess();
   const close = () => set({ palette: false });
   const run = (fn: () => void) => () => {
     close();
@@ -284,26 +306,35 @@ function Palette() {
               <Command.List className="max-h-[52vh] overflow-auto p-2">
                 <Command.Empty className="py-10 text-center text-sm text-muted">Ничего не найдено</Command.Empty>
                 <Command.Group heading="Действия">
-                  <Item icon={<FileSpreadsheet size={16} />} onSelect={run(() => downloadCurrentReport().then(() => toast.success("Отчёт .xlsx скачан")))}>
-                    Скачать отчёт для админов (.xlsx)
-                  </Item>
-                  <Item icon={<Lock size={16} />} onSelect={run(() => set({ closeWeek: true }))}>
-                    Закрыть неделю
-                  </Item>
-                  <Item icon={<UserPlus size={16} />} onSelect={run(() => set({ employeeForm: {} }))}>
-                    Добавить сотрудника
-                  </Item>
-                  <Item icon={<Building2 size={16} />} onSelect={run(() => set({ wizard: true }))}>
-                    Новая организация
-                  </Item>
+                  {a.seeMoney && (
+                    <Item icon={<FileSpreadsheet size={16} />} onSelect={run(() => downloadCurrentReport().then(() => toast.success("Отчёт .xlsx скачан")))}>
+                      Скачать отчёт для админов (.xlsx)
+                    </Item>
+                  )}
+                  {a.closeWeek && (
+                    <Item icon={<Lock size={16} />} onSelect={run(() => set({ closeWeek: true }))}>
+                      Закрыть неделю
+                    </Item>
+                  )}
+                  {a.editEmployees && (
+                    <Item icon={<UserPlus size={16} />} onSelect={run(() => set({ employeeForm: {} }))}>
+                      Добавить сотрудника
+                    </Item>
+                  )}
+                  {(!a.cloud || a.platform === "superadmin") && (
+                    <Item icon={<Building2 size={16} />} onSelect={run(() => set({ wizard: true }))}>
+                      Новая организация
+                    </Item>
+                  )}
                 </Command.Group>
                 <Command.Group heading="Перейти">
-                  {NAV.map((n) => (
+                  {nav.map((n) => (
                     <Item key={n.route.name} icon={n.icon} onSelect={run(() => go(n.route))} hint={`Alt ${n.key}`}>
                       {n.label}
                     </Item>
                   ))}
                 </Command.Group>
+                {a.role !== "head" && (
                 <Command.Group heading="Сотрудники">
                   {employees.map((e) => {
                     const d = departments.find((x) => x.id === e.deptId);
@@ -321,6 +352,7 @@ function Palette() {
                     );
                   })}
                 </Command.Group>
+                )}
               </Command.List>
             </Command>
           </motion.div>
@@ -353,5 +385,81 @@ function Item({
       <span className="flex-1 truncate">{children}</span>
       {hint && <span className="text-[11px] text-muted">{hint}</span>}
     </Command.Item>
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  leader: "лидер",
+  deputy: "заместитель",
+  head: "начальник отдела",
+  admin: "админ (просмотр)",
+  local: "",
+};
+
+/** Организация; в облаке — переключатель, если организаций несколько. */
+function OrgCard({ short, name }: { short: string; name: string }) {
+  const orgs = useCloud((s) => s.orgs);
+  const orgId = useCloud((s) => s.orgId);
+  const a = useAccess();
+  const many = a.cloud && orgs.length > 1;
+  return (
+    <div className="relative mb-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3">
+      <div className="flex items-center gap-2">
+        <div className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-[10px] font-bold tracking-wide">{short.slice(0, 4)}</div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[13px] font-medium">{short}</div>
+          <div className="truncate text-[11px] text-muted">{a.cloud ? ROLE_LABEL[a.role] || name : name}</div>
+        </div>
+        {many && <ChevronsUpDown size={14} className="text-muted" />}
+      </div>
+      {many && (
+        <select
+          aria-label="Организация"
+          value={orgId ?? ""}
+          onChange={(e) => void useCloud.getState().selectOrg(e.target.value)}
+          className="absolute inset-0 cursor-pointer opacity-0"
+        >
+          {orgs.map((o) => (
+            <option key={o.id} value={o.id} className="bg-ink-850">
+              {o.short} — {o.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+function UserCard() {
+  const user = useCloud((s) => s.user);
+  const signOut = useCloud((s) => s.signOut);
+  const a = useAccess();
+  if (!a.cloud || !user) return null;
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.03] p-2">
+      {user.avatar ? <img src={user.avatar} alt="" className="size-8 rounded-full" /> : <div className="size-8 rounded-full bg-white/10" />}
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="truncate text-[13px] font-medium">{user.name}</div>
+        <div className="truncate text-[11px] text-muted">
+          {a.platform === "superadmin" ? "суперадмин" : a.platform === "admin" ? "админ сервера" : ROLE_LABEL[a.role]}
+        </div>
+      </div>
+      <button title="Выйти" onClick={() => void signOut()} className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-white/[0.06] hover:text-fg">
+        <LogOut size={15} />
+      </button>
+    </div>
+  );
+}
+
+/** Индикатор сохранения в облако. */
+function SavingDot() {
+  const saving = useCloud((s) => s.saving);
+  const a = useAccess();
+  if (!a.cloud) return null;
+  return (
+    <span className="ml-3 flex items-center gap-1.5 text-[11px] text-muted">
+      <span className={cn("size-1.5 rounded-full", saving ? "animate-pulse bg-warn" : "bg-good")} />
+      {saving ? "сохраняю…" : a.readOnly ? "только просмотр" : "сохранено"}
+    </span>
   );
 }

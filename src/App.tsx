@@ -16,6 +16,7 @@ import { MembersPage } from "@/pages/Members";
 import { OverviewPage } from "@/pages/Overview";
 import { PayoutsPage } from "@/pages/Payouts";
 import { PublicWeekPage } from "@/pages/PublicWeek";
+import { ReportPage } from "@/pages/Report";
 import { SettingsPage } from "@/pages/Settings";
 import { WeekPage } from "@/pages/Week";
 import { useStore } from "@/store";
@@ -94,7 +95,9 @@ function Main({ route }: { route: Route }) {
         ? a.manageMembers
         : route.name === "admin"
           ? !!a.platform
-          : route.name !== "invite" && route.name !== "p";
+          : route.name === "report"
+            ? a.report
+            : route.name !== "invite" && route.name !== "p";
   useEffect(() => {
     if (!allowed) go({ name: a.role === "head" ? "week" : "overview" });
   }, [allowed, a.role]);
@@ -107,6 +110,7 @@ function Main({ route }: { route: Route }) {
         {route.name === "week" && <WeekPage />}
         {route.name === "payouts" && <PayoutsPage />}
         {route.name === "archive" && <ArchivePage id={route.id} />}
+        {route.name === "report" && <ReportPage week={route.id} />}
         {route.name === "employees" && <EmployeesPage id={route.id} />}
         {route.name === "settings" && <SettingsPage tab={route.tab} />}
         {route.name === "members" && <MembersPage />}

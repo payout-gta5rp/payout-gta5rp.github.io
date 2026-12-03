@@ -5,6 +5,7 @@ export type Route =
   | { name: "week" }
   | { name: "payouts" }
   | { name: "archive"; id?: string }
+  | { name: "report"; id?: string }
   | { name: "employees"; id?: string }
   | { name: "settings"; tab?: string }
   | { name: "members" }
@@ -21,6 +22,8 @@ export function parse(hash: string): Route {
       return { name: "payouts" };
     case "archive":
       return { name: "archive", id: arg };
+    case "report":
+      return { name: "report", id: arg };
     case "employees":
       return { name: "employees", id: arg };
     case "settings":

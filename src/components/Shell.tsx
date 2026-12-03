@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronsUpDown,
   LogOut,
+  ScrollText,
   ShieldCheck,
   UsersRound,
   Calculator,
@@ -38,10 +39,11 @@ const NAV: { route: Route; label: string; icon: ReactNode; key: string }[] = [
   { route: { name: "week" }, label: "Ввод недели", icon: <Calculator size={17} />, key: "2" },
   { route: { name: "payouts" }, label: "Ведомость", icon: <Wallet size={17} />, key: "3" },
   { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4" },
-  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "5" },
-  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "6" },
-  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "7" },
-  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "8" },
+  { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "5" },
+  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "6" },
+  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "7" },
+  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "8" },
+  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "9" },
 ];
 
 /** Пункты меню, доступные текущей роли. */
@@ -50,6 +52,7 @@ function useNav() {
   return NAV.filter((n) => {
     if (a.role === "head") return n.route.name === "week" || (n.route.name === "admin" && !!a.platform);
     if (n.route.name === "members") return a.cloud && a.manageMembers;
+    if (n.route.name === "report") return a.report;
     if (n.route.name === "admin") return a.cloud && !!a.platform;
     return true;
   });
@@ -80,7 +83,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       } else if (mod && !typing && e.code === "KeyY") {
         e.preventDefault();
         useStore.getState().redo();
-      } else if (e.altKey && /^[1-8]$/.test(e.key)) {
+      } else if (e.altKey && /^[1-9]$/.test(e.key)) {
         const item = navRef.current.find((n) => n.key === e.key);
         if (item) {
           e.preventDefault();
@@ -138,8 +141,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
                   />
                 )}
                 <span className="relative">{n.icon}</span>
-                <span className="relative flex-1">{n.label}</span>
-                <span className="relative opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="relative flex-1 truncate">{n.label}</span>
+                <span className="absolute right-2 opacity-0 transition-opacity group-hover:opacity-100">
                   <Kbd>Alt {n.key}</Kbd>
                 </span>
               </a>

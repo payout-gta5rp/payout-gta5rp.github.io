@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { defaultReport, lineText, missing, newLine, nextReport, numberSlots, reportDepartments, reportPeriod } from "./report";
+
+describe("отчёт губернатору", () => {
+  it("числа подставляются в строку по порядку, пустые — многоточием", () => {
+    const l = { ...newLine("Было выписано более {n} взысканий, казна пополнена на {n} тысяч"), values: ["3"] };
+    expect(numberSlots(l)).toBe(2);
+    expect(lineText(l)).toBe("Было выписано более 3 взысканий, казна пополнена на … тысяч");
+    expect(lineText({ ...newLine("Участие в ганшопах") })).toBe("Участие в ганшопах");
+  });
+
+  it("период и отделы как в документе", () => {
+    expect(reportPeriod("2026-11-16")).toBe("16.11.2026 - 22.11.2026");
+    const r = defaultReport({ short: "LSSD" });
+    const cfg = { departments: [{ name: "ASD" }, { name: "SEB" }] } as never;
+    expect(reportDepartments(r, cfg)).toBe("ASD | SEB");
+    expect(reportDepartments({ ...r, departments: "ASD | DB" }, cfg)).toBe("ASD | DB");
+    expect(r.heading).toContain("LSSD");
+  });
+
+  it("следующая неделя: структура та же, цифры, ссылки и итог пустые", () => {
+    const r = defaultReport({ short: "LSSD" });
+    r.addressee = "Губернатору Fredrich Engelmann";
+    r.lines[2] = { ...r.lines[2], values: ["307"], proof: "https://imgur.com/x" };
+    r.bonusTotal = "2.500.000$";
+    const n = nextReport(r);
+    expect(n.addressee).toBe(r.addressee);
+    expect(n.lines.map((l) => l.text)).toEqual(r.lines.map((l) => l.text));
+    expect(n.lines[2]).toMatchObject({ values: [], proof: "" });
+    expect(n.bonusTotal).toBe("");
+    expect(r.lines[2].values).toEqual(["307"]); // прошлый отчёт не тронут
+  });
+
+  it("подсказка о незаполненном", () => {
+    const r = defaultReport({ short: "LSSD" });
+    expect(missing(r)).toEqual(["без числа: 7", "без доказательств: 9", "нет итога по премиям"]);
+  });
+});

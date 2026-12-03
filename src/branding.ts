@@ -53,9 +53,16 @@ const useLocalBranding = create<{ branding: Branding; set: (b: Branding) => void
   persist((set) => ({ branding: {}, set: (branding) => set({ branding }) }), { name: "payout:branding" }),
 );
 
+/** Один и тот же пустой объект: селектор zustand не должен каждый раз возвращать новый — это бесконечная перерисовка. */
+const NONE: Branding = {};
+
+/** Оформление из облачного состояния; null — облака нет. Пока организация не выбрана — NONE. */
+export const selectBranding = (s: { status: string; orgs: { id: string; branding?: Branding }[]; orgId: string | null }): Branding | null =>
+  s.status === "off" ? null : (s.orgs.find((o) => o.id === s.orgId)?.branding ?? NONE);
+
 /** Оформление текущей организации. */
 export function useBranding(): Branding {
-  const cloud = useCloud((s) => (s.status === "off" ? null : (s.orgs.find((o) => o.id === s.orgId)?.branding ?? {})));
+  const cloud = useCloud(selectBranding);
   const local = useLocalBranding((s) => s.branding);
   return cloud ?? local;
 }

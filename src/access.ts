@@ -20,8 +20,10 @@ export interface Access {
   manageMembers: boolean;
   /** Видит отчёт губернатору (руководство и админы платформы). */
   report: boolean;
-  /** Пишет, публикует и удаляет отчёты губернатору. */
+  /** Пишет, публикует, сдаёт и удаляет черновики отчётов губернатору. */
   editReport: boolean;
+  /** Меняет и уничтожает архив: сданные отчёты, закрытые недели (админы сервера и суперадмин). */
+  editArchive: boolean;
   /** null — все отделы; иначе только эти. */
   deptScope: string[] | null;
   readOnly: boolean;
@@ -40,6 +42,7 @@ const FULL: Access = {
   manageMembers: false,
   report: true,
   editReport: true,
+  editArchive: true,
   deptScope: null,
   readOnly: false,
 };
@@ -65,7 +68,8 @@ export function useAccess(): Access {
     closeWeek: manager,
     manageMembers: manager || !!platform,
     report: manager || !!platform,
-    editReport: manager || platform === "superadmin",
+    editReport: manager || !!platform,
+    editArchive: !!platform,
     deptScope: role === "head" ? org?.deptIds ?? [] : null,
     readOnly: role === "admin",
   };

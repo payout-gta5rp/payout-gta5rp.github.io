@@ -2,6 +2,7 @@
  * Хранение отчётов губернатору: в облаке — таблица week_reports (пишет лидер),
  * в локальном режиме — этот браузер. Отчёт новой недели собирается из прошлого
  * (та же структура, пустые цифры) и сохраняется только после первой правки.
+ * Сданный отчёт уходит в архив: менять и удалять его могут только админы сервера (проверяет база).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
@@ -16,7 +17,10 @@ interface LocalReports {
   byWeek: Record<string, ReportData>;
   /** Когда отчёт последний раз менялся (для архива). */
   times: Record<string, string>;
+  /** Когда отчёт сдан. */
+  submitted: Record<string, string>;
   put: (start: string, r: ReportData) => void;
+  setSubmitted: (start: string, at: string | null) => void;
   remove: (start: string) => void;
 }
 
@@ -25,12 +29,19 @@ const useLocalReports = create<LocalReports>()(
     (set) => ({
       byWeek: {},
       times: {},
+      submitted: {},
+      setSubmitted: (start, at) =>
+        set((s) => {
+          const { [start]: _, ...rest } = s.submitted;
+          return { submitted: at ? { ...rest, [start]: at } : rest };
+        }),
       put: (start, r) => set((s) => ({ byWeek: { ...s.byWeek, [start]: r }, times: { ...s.times, [start]: new Date().toISOString() } })),
       remove: (start) =>
         set((s) => {
           const { [start]: _r, ...byWeek } = s.byWeek;
           const { [start]: _t, ...times } = s.times;
-          return { byWeek, times };
+          const { [start]: _s, ...submitted } = s.submitted;
+          return { byWeek, times, submitted };
         }),
     }),
     { name: "payout:reports" },
@@ -39,19 +50,23 @@ const useLocalReports = create<LocalReports>()(
 
 const cloudOn = () => useCloud.getState().status !== "off";
 
-async function fetchReport(start: string): Promise<{ own: ReportData | null; prev: ReportData | null }> {
+async function fetchReport(start: string): Promise<{ own: ReportData | null; prev: ReportData | null; submittedAt: string | null }> {
   if (!cloudOn()) {
-    const all = useLocalReports.getState().byWeek;
+    const { byWeek: all, submitted } = useLocalReports.getState();
     const prevKey = Object.keys(all).filter((k) => k < start).sort().pop();
-    return { own: all[start] ?? null, prev: prevKey ? all[prevKey] : null };
+    return { own: all[start] ?? null, prev: prevKey ? all[prevKey] : null, submittedAt: submitted[start] ?? null };
   }
   const org = currentOrg()!.id;
   const [own, prev] = await Promise.all([
-    sb().from("week_reports").select("data").eq("org_id", org).eq("week_start", start).maybeSingle(),
+    sb().from("week_reports").select("data, submitted_at").eq("org_id", org).eq("week_start", start).maybeSingle(),
     sb().from("week_reports").select("data").eq("org_id", org).lt("week_start", start).order("week_start", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (own.error) throw new Error(own.error.message);
-  return { own: (own.data?.data as ReportData) ?? null, prev: (prev.data?.data as ReportData) ?? null };
+  return {
+    own: (own.data?.data as ReportData) ?? null,
+    prev: (prev.data?.data as ReportData) ?? null,
+    submittedAt: (own.data?.submitted_at as string | null) ?? null,
+  };
 }
 
 async function storeReport(start: string, data: ReportData) {
@@ -61,13 +76,17 @@ async function storeReport(start: string, data: ReportData) {
   if (r.error) throw new Error(r.error.message);
 }
 
-/** Отчёт недели: загрузка, черновик из прошлой недели, автосохранение правок. */
-export function useWeekReport(start: string, canEdit: boolean) {
+/**
+ * Отчёт недели: загрузка, черновик из прошлой недели, автосохранение правок.
+ * rights.draft — может править черновик, rights.archive — может править сданный.
+ */
+export function useWeekReport(start: string, rights: { draft: boolean; archive: boolean }) {
   const config = useStore((s) => s.config);
   const orgId = useCloud((s) => s.orgId);
   const [data, setData] = useState<ReportData | null>(null);
   const [saved, setSaved] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<{ start: string; data: ReportData } | null>(null);
 
@@ -89,8 +108,13 @@ export function useWeekReport(start: string, canEdit: boolean) {
     let alive = true;
     setData(null);
     setError(null);
+    setSubmittedAt(null);
     fetchReport(start)
-      .then(({ own, prev }) => alive && setData(own ?? (prev ? nextReport(prev) : defaultReport(config))))
+      .then(({ own, prev, submittedAt }) => {
+        if (!alive) return;
+        setSubmittedAt(submittedAt);
+        setData(own ?? (prev ? nextReport(prev) : defaultReport(config)));
+      })
       .catch((e) => alive && setError((e as Error).message));
     return () => {
       alive = false;
@@ -99,6 +123,8 @@ export function useWeekReport(start: string, canEdit: boolean) {
     // config нужен только для черновика первого отчёта
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, orgId, flush]);
+
+  const canEdit = submittedAt ? rights.archive : rights.draft;
 
   const update = useCallback(
     (fn: (r: ReportData) => ReportData) => {
@@ -116,33 +142,55 @@ export function useWeekReport(start: string, canEdit: boolean) {
     [canEdit, start, flush],
   );
 
-  return { data, update, saved, error };
+  /** Сдать: сохранить то, что на экране, и закрыть от правок руководства. */
+  const submit = useCallback(async () => {
+    if (!data) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    await storeReport(start, data);
+    setSaved(true);
+    const at = cloudOn() ? await rpc.submitReport(currentOrg()!.id, start) : new Date().toISOString();
+    if (!cloudOn()) useLocalReports.getState().setSubmitted(start, at);
+    setSubmittedAt(at);
+  }, [data, start]);
+
+  /** Вернуть в черновик (только админы). */
+  const unsubmit = useCallback(async () => {
+    if (cloudOn()) await rpc.returnReport(currentOrg()!.id, start);
+    else useLocalReports.getState().setSubmitted(start, null);
+    setSubmittedAt(null);
+  }, [start]);
+
+  return { data, update, saved, error, submittedAt, submit, unsubmit, canEdit };
 }
 
 export interface SavedReport {
   start: string;
   data: ReportData;
   updatedAt: string | null;
+  submittedAt: string | null;
   /** Есть действующая публичная ссылка. */
   published: boolean;
 }
 
 async function fetchReportList(): Promise<SavedReport[]> {
   if (!cloudOn()) {
-    const { byWeek, times } = useLocalReports.getState();
-    return Object.entries(byWeek).map(([start, data]) => ({ start, data, updatedAt: times[start] ?? null, published: false }));
+    const { byWeek, times, submitted } = useLocalReports.getState();
+    return Object.entries(byWeek).map(([start, data]) => ({ start, data, updatedAt: times[start] ?? null, submittedAt: submitted[start] ?? null, published: false }));
   }
   const org = currentOrg()!.id;
   const [reports, links] = await Promise.all([
-    sb().from("week_reports").select("week_start, data, updated_at").eq("org_id", org),
+    sb().from("week_reports").select("week_start, data, updated_at, submitted_at").eq("org_id", org),
     sb().from("public_links").select("week_start").eq("org_id", org).eq("kind", "report").is("revoked_at", null),
   ]);
   if (reports.error) throw new Error(reports.error.message);
   const live = new Set(((links.data ?? []) as { week_start: string }[]).map((l) => l.week_start));
-  return (reports.data as { week_start: string; data: ReportData; updated_at: string }[]).map((r) => ({
+  return (reports.data as { week_start: string; data: ReportData; updated_at: string; submitted_at: string | null }[]).map((r) => ({
     start: r.week_start,
     data: r.data,
     updatedAt: r.updated_at,
+    submittedAt: r.submitted_at,
     published: live.has(r.week_start),
   }));
 }

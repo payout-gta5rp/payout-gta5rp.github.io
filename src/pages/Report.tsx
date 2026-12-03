@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, FileText, Link2, Plus, ScrollText, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Link2, Lock, Plus, ScrollText, Send, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import { downloadReportDocx } from "@/export/reportDocx";
 import { PublishLink } from "@/components/PublishLink";
@@ -6,8 +6,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAccess } from "@/access";
 import { useBranding } from "@/branding";
 import { ReportDocument } from "@/components/ReportDocument";
-import { Badge, Button, Card, Field, Input, PageHeader, Segmented, Select } from "@/components/ui";
-import { cn, period } from "@/lib/format";
+import { Badge, Button, Card, Field, Input, Modal, PageHeader, Segmented, Select } from "@/components/ui";
+import { cn, dmy, period } from "@/lib/format";
 import { isIsoDate, lineParts, missing, newLeader, newLine, PLACEHOLDER, reportDepartments, weekStartFor, type PublicReport, type ReportData, type ReportLine } from "@/lib/report";
 import { useReportWeeks, useWeekReport } from "@/lib/reportStore";
 import { go } from "@/lib/router";
@@ -16,15 +16,15 @@ import { useStore } from "@/store";
 /** Отчёт губернатору за неделю: слева заполнение, справа — готовый лист. */
 export function ReportPage({ week }: { week?: string }) {
   const a = useAccess();
-  const canEdit = a.editReport;
   const config = useStore((s) => s.config);
   const current = useStore((s) => s.current.start);
   const archive = useStore((s) => s.archive);
   const { emblem } = useBranding();
   const start = isIsoDate(week) ? week : current;
-  const { data: r, update, saved, error } = useWeekReport(start, canEdit);
-  const withReports = useReportWeeks(saved ? start : null);
+  const { data: r, update, saved, error, submittedAt, submit, unsubmit, canEdit } = useWeekReport(start, { draft: a.editReport, archive: a.editArchive });
+  const withReports = useReportWeeks(saved ? `${start}:${submittedAt}` : null);
   const [mode, setMode] = useState<"fill" | "structure">("fill");
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const weeks = useMemo(() => {
     const closed = new Set(archive.map((w) => w.start));
@@ -42,6 +42,10 @@ export function ReportPage({ week }: { week?: string }) {
 
   const status = error ? (
     <Badge color="#fb7185">ошибка: {error}</Badge>
+  ) : submittedAt ? (
+    <Badge color="#34d399">
+      <Lock size={11} /> сдан {dmy(submittedAt)}
+    </Badge>
   ) : !canEdit ? (
     <Badge>только просмотр</Badge>
   ) : (
@@ -77,6 +81,19 @@ export function ReportPage({ week }: { week?: string }) {
                 build={(): PublicReport => ({ report: r, start, short: config.short, orgName: config.name, departments: reportDepartments(r, config) })}
               />
             )}
+            {r && !submittedAt && a.editReport && (
+              <Button onClick={() => setConfirmSubmit(true)}>
+                <Send size={15} /> Сдать отчёт
+              </Button>
+            )}
+            {r && submittedAt && a.editArchive && (
+              <Button
+                variant="ghost"
+                onClick={() => toast.promise(unsubmit(), { loading: "Возвращаю…", success: "Отчёт снова черновик", error: (e) => (e as Error).message })}
+              >
+                <Undo2 size={15} /> Вернуть в черновик
+              </Button>
+            )}
             {r && (
               <Button
                 variant="primary"
@@ -100,6 +117,19 @@ export function ReportPage({ week }: { week?: string }) {
       ) : (
         <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,760px)]">
           <div className="space-y-5">
+            {submittedAt && (
+              <Card className="flex items-start gap-3 border-good/25 bg-good/[0.06] p-4 text-sm">
+                <Lock size={16} className="mt-0.5 shrink-0 text-good" />
+                <div>
+                  <div className="font-medium">Отчёт сдан {new Date(submittedAt).toLocaleString("ru-RU")} и лежит в архиве</div>
+                  <div className="mt-0.5 text-muted">
+                    {a.editArchive
+                      ? "Ты админ: можешь поправить его, вернуть в черновик или удалить."
+                      : "Лидер и заместители его только читают. Поправить или удалить сданный отчёт может админ сервера."}
+                  </div>
+                </div>
+              </Card>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Segmented
                 value={mode}
@@ -120,6 +150,35 @@ export function ReportPage({ week }: { week?: string }) {
           </div>
         </div>
       )}
+
+      <Modal
+        open={confirmSubmit}
+        onClose={() => setConfirmSubmit(false)}
+        title="Сдать отчёт?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmSubmit(false)}>
+              Отмена
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmSubmit(false);
+                toast.promise(submit(), { loading: "Сдаю…", success: "Отчёт сдан и ушёл в архив", error: (e) => (e as Error).message });
+              }}
+            >
+              <Send size={15} /> Сдать
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-2 text-sm text-fg-2">
+          <p>
+            Отчёт за <b className="text-fg">{period(start)}</b> уйдёт в архив. После этого лидер и заместители не смогут его менять или удалить — только админ сервера.
+          </p>
+          {r && missing(r).length > 0 && <p className="text-warn">Ещё не заполнено: {missing(r).join(", ")}.</p>}
+        </div>
+      </Modal>
     </div>
   );
 }

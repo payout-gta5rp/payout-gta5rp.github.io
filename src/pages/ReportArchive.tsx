@@ -1,4 +1,4 @@
-import { FileText, FolderArchive, Globe, ScrollText, Search, Trash2 } from "lucide-react";
+import { FileText, FolderArchive, Globe, Lock, PencilLine, ScrollText, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAccess } from "@/access";
@@ -27,7 +27,7 @@ export function ReportArchivePage() {
   }, [rows, query]);
 
   const published = rows.filter((r) => r.published).length;
-  const complete = rows.filter((r) => r.progress.filled === r.progress.total).length;
+  const submitted = rows.filter((r) => r.submittedAt).length;
   const open = (start: string) => go({ name: "report", id: start === current ? undefined : start });
 
   return (
@@ -38,7 +38,7 @@ export function ReportArchivePage() {
             <FolderArchive className="text-accent" /> Архив отчётов
           </span>
         }
-        subtitle="Все сохранённые отчёты губернатору. Откройте любой, чтобы посмотреть, поправить или скачать."
+        subtitle="Все отчёты губернатору. Сданные защищены: менять и удалять их могут только админы сервера."
         actions={
           <>
             {rows.length > 0 && (
@@ -75,7 +75,7 @@ export function ReportArchivePage() {
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Отчётов" value={rows.length} accent="var(--color-accent)" />
-            <Stat label="Заполнены полностью" value={complete} accent="#34d399" />
+            <Stat label="Сдано" value={submitted} sub={rows.length - submitted ? `черновиков: ${rows.length - submitted}` : undefined} accent="#34d399" />
             <Stat label="С публичной ссылкой" value={published} accent="var(--color-accent-2)" />
             <Stat label="Последний" value={<span className="text-[18px]">{period(rows[0].start)}</span>} accent="#fbbf24" />
           </div>
@@ -84,7 +84,12 @@ export function ReportArchivePage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((r) => (
-                <ReportCard key={r.start} item={r} current={r.start === current} canEdit={a.editReport} onOpen={() => open(r.start)} onDelete={() => setToDelete(r)} />
+                <ReportCard
+                  key={r.start}
+                  item={r}
+                  current={r.start === current}
+                  canDelete={r.submittedAt ? a.editArchive : a.editReport}
+                  onOpen={() => open(r.start)} onDelete={() => setToDelete(r)} />
               ))}
             </div>
           )}
@@ -121,6 +126,7 @@ export function ReportArchivePage() {
             <p>
               Отчёт за <b className="text-fg">{period(toDelete.start)}</b> пропадёт насовсем: цифры, ссылки на доказательства и итог по премиям.
             </p>
+            {toDelete.submittedAt && <p className="text-warn">Это сданный отчёт из архива.</p>}
             {toDelete.published && <p className="text-warn">Публичная ссылка на этот отчёт перестанет открываться.</p>}
           </div>
         )}
@@ -132,19 +138,19 @@ export function ReportArchivePage() {
 function ReportCard({
   item,
   current,
-  canEdit,
+  canDelete,
   onOpen,
   onDelete,
 }: {
   item: SavedReport & { progress: { filled: number; total: number } };
   current: boolean;
-  canEdit: boolean;
+  canDelete: boolean;
   onOpen: () => void;
   onDelete: () => void;
 }) {
   const config = useStore((s) => s.config);
   const { emblem } = useBranding();
-  const { data: r, start, progress, published, updatedAt } = item;
+  const { data: r, start, progress, published, updatedAt, submittedAt } = item;
   const done = progress.filled === progress.total;
   const pct = progress.total ? (progress.filled / progress.total) * 100 : 0;
   const iconBtn = "grid size-8 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-white/[0.06] hover:text-fg";
@@ -163,6 +169,15 @@ function ReportCard({
           <div className="text-xs text-muted">{updatedAt ? `изменён ${dmy(updatedAt)}` : "сохранён в этом браузере"}</div>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
+          {submittedAt ? (
+            <Badge color="#34d399">
+              <Lock size={11} /> сдан {dmy(submittedAt)}
+            </Badge>
+          ) : (
+            <Badge color="#fbbf24">
+              <PencilLine size={11} /> черновик
+            </Badge>
+          )}
           {current && <Badge color="var(--color-accent)">текущая</Badge>}
           {published && (
             <Badge color="var(--color-accent-2)">
@@ -200,7 +215,7 @@ function ReportCard({
           >
             <FileText size={15} />
           </button>
-          {canEdit && (
+          {canDelete && (
             <button type="button" title="Удалить отчёт" className={cn(iconBtn, "hover:bg-bad/10 hover:text-bad")} onClick={onDelete}>
               <Trash2 size={15} />
             </button>

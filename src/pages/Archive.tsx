@@ -89,7 +89,7 @@ const config = (w: { config: { departments: { id: string; name: string; color: s
 function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[number]; isLast: boolean }) {
   const { week, calc } = item;
   const [confirm, setConfirm] = useState(false);
-  const canReopen = useAccess().closeWeek;
+  const canReopen = useAccess().editArchive;
   const cur = week.config.rules.currency;
   const groups = groupByDept(week.config.departments, week.members, week.config.positions.map((p) => p.id))
     .map((g) => ({ ...g, employees: g.employees.filter((e) => (calc.lines[e.id]?.gross ?? 0) > 0) }))

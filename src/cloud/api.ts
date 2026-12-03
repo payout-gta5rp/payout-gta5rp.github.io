@@ -232,6 +232,8 @@ export const rpc = {
     check(await sb().rpc("publish_week", { p_org: org, p_start: start, p_payload: payload, p_kind: kind })) as string,
   revokeLink: async (org: string, start: string, kind: LinkKind = "week") =>
     check(await sb().rpc("revoke_public_link", { p_org: org, p_start: start, p_kind: kind })),
+  submitReport: async (org: string, start: string) => check(await sb().rpc("submit_report", { p_org: org, p_start: start })) as string,
+  returnReport: async (org: string, start: string) => check(await sb().rpc("return_report", { p_org: org, p_start: start })),
   getPublicWeek: async (token: string) =>
     check(await sb().rpc("get_public_week", { p_token: token })) as {
       payload: unknown;

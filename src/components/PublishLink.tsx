@@ -41,7 +41,7 @@ export function PublishLink({
   }, [reload]);
 
   const manager = a.role === "leader" || a.role === "deputy";
-  const allowed = manager || (kind === "report" && a.platform === "superadmin");
+  const allowed = kind === "report" ? a.editReport : manager;
   if (!a.cloud || !orgId || !allowed) return null;
   const what = kind === "report" ? "Отчёт" : "Итог";
 

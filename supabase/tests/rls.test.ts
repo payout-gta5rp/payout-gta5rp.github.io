@@ -235,8 +235,11 @@ describe("закрытие недели", () => {
     expect(o.current_start).toBe("2026-09-28");
   });
 
-  it("неделю можно открыть заново — данные возвращаются", async () => {
-    await as(U.leader, "select reopen_last_week($1)", [orgA]);
+  it("открыть неделю из архива может только админ — данные возвращаются", async () => {
+    await fails(U.leader, "select reopen_last_week($1)", [orgA]);
+    await fails(U.deputy, "select reopen_last_week($1)", [orgA]);
+    expect(await as(U.leader, "select id from closed_weeks where org_id = $1", [orgA])).toHaveLength(1);
+    await as(U.admin, "select reopen_last_week($1)", [orgA]);
     const [i] = await as<{ counts: Record<string, number> }>(U.leader, "select counts from entry_inputs where org_id = $1 and employee_id = 'e1'", [orgA]);
     expect(i.counts).toEqual({ a1: 4 });
     expect(await as(U.leader, "select * from closed_weeks where org_id = $1", [orgA])).toEqual([]);
@@ -344,11 +347,12 @@ describe("оформление организации", () => {
 describe("отчёт губернатору", () => {
   const data = { addressee: "Губернатору", lines: [{ text: "Было выписано {n} штрафов", value: "307" }] };
 
-  it("пишет руководство (лидер и заместители); начальник, админ и посторонние — нет", async () => {
+  it("пишет руководство (лидер и заместители); начальник и посторонние — нет", async () => {
     const ins = "insert into week_reports (org_id, week_start, data) values ($1, '2026-09-21', $2)";
     await fails(U.head, ins, [orgA, data]);
-    await fails(U.admin, ins, [orgA, data]);
     await fails(U.other, ins, [orgA, data]);
+    // сразу «сданным» руководство отчёт не создаст
+    await fails(U.leader, "insert into week_reports (org_id, week_start, data, submitted_at) values ($1, '2026-09-14', $2, now())", [orgA, data]);
     await as(U.deputy, ins, [orgA, data]);
     await as(U.leader, "update week_reports set data = $2 where org_id = $1", [orgA, { ...data, v: 2 }]);
   });
@@ -381,6 +385,49 @@ describe("отчёт губернатору", () => {
     await as(U.deputy, "select revoke_public_link($1, '2026-09-21', 'report')", [orgA]);
     const [{ get_public_week: gone }] = await as<{ get_public_week: unknown }>(null, "select get_public_week($1)", [rep]);
     expect(gone).toBeNull();
+  });
+});
+
+describe("архив отчётов под защитой", () => {
+  const data = { addressee: "Губернатору", lines: [] };
+  const payload = { start: "2026-10-05", report: { fake: true } };
+
+  it("сдать отчёт может руководство; начальник и посторонние — нет", async () => {
+    await as(U.deputy, "insert into week_reports (org_id, week_start, data) values ($1, '2026-10-05', $2)", [orgA, data]);
+    await fails(U.head, "select submit_report($1, '2026-10-05')", [orgA]);
+    await fails(U.other, "select submit_report($1, '2026-10-05')", [orgA]);
+    await as(U.deputy, "select submit_report($1, '2026-10-05')", [orgA]);
+    await fails(U.leader, "select submit_report($1, '2026-10-05')", [orgA]); // уже сдан
+    const [r] = await as<{ submitted_by: string }>(U.leader, "select submitted_by from week_reports where org_id = $1 and week_start = '2026-10-05'", [orgA]);
+    expect(r.submitted_by).toBe(U.deputy);
+  });
+
+  it("сданный отчёт лидер и заместитель не меняют, не удаляют и не возвращают в черновик", async () => {
+    for (const u of [U.leader, U.deputy]) {
+      await fails(u, "insert into week_reports (org_id, week_start, data) values ($1, '2026-10-05', '{}') on conflict (org_id, week_start) do update set data = excluded.data", [orgA]);
+      await as(u, "update week_reports set data = '{}', submitted_at = null where org_id = $1 and week_start = '2026-10-05'", [orgA]);
+      await as(u, "delete from week_reports where org_id = $1 and week_start = '2026-10-05'", [orgA]);
+      await fails(u, "select return_report($1, '2026-10-05')", [orgA]);
+    }
+    const [r] = await as<{ data: typeof data; submitted: boolean }>(U.leader, "select data, submitted_at is not null as submitted from week_reports where org_id = $1 and week_start = '2026-10-05'", [orgA]);
+    expect(r).toEqual({ data, submitted: true });
+  });
+
+  it("ссылка на сданный отчёт показывает сданное, а не присланный снимок", async () => {
+    const [{ publish_week: t }] = await as<{ publish_week: string }>(U.leader, "select publish_week($1, '2026-10-05', $2, 'report')", [orgA, payload]);
+    const [{ get_public_week: w }] = await as<{ get_public_week: { payload: { start: string; report: unknown } } }>(null, "select get_public_week($1)", [t]);
+    expect(w.payload).toEqual({ start: "2026-10-05", report: data });
+  });
+
+  it("админ сервера и суперадмин правят, возвращают и удаляют сданный отчёт", async () => {
+    await as(U.admin, "update week_reports set data = $2 where org_id = $1 and week_start = '2026-10-05'", [orgA, { ...data, fixed: true }]);
+    await as(U.admin, "select return_report($1, '2026-10-05')", [orgA]);
+    await as(U.leader, "update week_reports set data = $2 where org_id = $1 and week_start = '2026-10-05'", [orgA, data]); // снова черновик
+    await as(U.leader, "select submit_report($1, '2026-10-05')", [orgA]);
+    await as(U.root, "delete from week_reports where org_id = $1 and week_start = '2026-10-05'", [orgA]);
+    expect(await as(U.leader, "select * from week_reports where org_id = $1 and week_start = '2026-10-05'", [orgA])).toEqual([]);
+    const log = await as<{ action: string }>(U.leader, "select action from audit_log where org_id = $1", [orgA]);
+    expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(["report.submit", "report.return"]));
   });
 });
 

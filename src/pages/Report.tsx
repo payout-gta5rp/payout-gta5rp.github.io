@@ -1,4 +1,6 @@
-import { ArrowDown, ArrowUp, Link2, Plus, ScrollText, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Link2, Plus, ScrollText, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { downloadReportDocx } from "@/export/reportDocx";
 import { useMemo, useState, type ReactNode } from "react";
 import { useAccess } from "@/access";
 import { useBranding } from "@/branding";
@@ -47,7 +49,25 @@ export function ReportPage({ week }: { week?: string }) {
           </span>
         }
         subtitle={<span className="flex flex-wrap items-center gap-2">Еженедельный отчёт организации. Видит только лидер. {status}</span>}
-        actions={<Select value={start} onChange={(v) => go({ name: "report", id: v === current ? undefined : v })} options={weeks} className="w-64" />}
+        actions={
+          <>
+            <Select value={start} onChange={(v) => go({ name: "report", id: v === current ? undefined : v })} options={weeks} className="w-64" />
+            {r && (
+              <Button
+                variant="primary"
+                onClick={() =>
+                  toast.promise(downloadReportDocx({ report: r, start, short: config.short, departments: reportDepartments(r, config), emblem }), {
+                    loading: "Готовлю документ…",
+                    success: "Отчёт .docx скачан — открывается в WPS и Word",
+                    error: (e) => (e as Error).message,
+                  })
+                }
+              >
+                <FileText size={16} /> Скачать .docx
+              </Button>
+            )}
+          </>
+        }
       />
 
       {!r ? (

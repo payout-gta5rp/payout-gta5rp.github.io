@@ -322,6 +322,69 @@ describe("публичная ссылка на итог недели", () => {
   });
 });
 
+describe("оформление организации", () => {
+  const branding = { theme: "gold", emblem: "data:image/webp;base64,AAAA" };
+
+  it("меняет лидер и суперадмин; заместитель, начальник и админ — нет", async () => {
+    await fails(U.deputy, "select update_branding($1, $2)", [orgA, branding]);
+    await fails(U.head, "select update_branding($1, $2)", [orgA, branding]);
+    await fails(U.admin, "select update_branding($1, $2)", [orgA, branding]);
+    await fails(U.other, "select update_branding($1, $2)", [orgA, branding]);
+    await fails(U.leader, "select update_branding($1, $2)", [orgA, { emblem: "javascript:alert(1)" }]);
+    await as(U.leader, "select update_branding($1, $2)", [orgA, branding]);
+    await as(U.root, "select update_branding($1, $2)", [orgA, branding]);
+  });
+
+  it("оформление видят все участники, включая начальника", async () => {
+    const [o] = await as<{ branding: typeof branding }>(U.head, "select branding from my_orgs() where id = $1", [orgA]);
+    expect(o.branding).toEqual(branding);
+  });
+});
+
+describe("отчёт губернатору", () => {
+  const data = { addressee: "Губернатору", lines: [{ text: "Было выписано {n} штрафов", value: "307" }] };
+
+  it("пишет лидер; заместитель, начальник, админ и посторонние — нет", async () => {
+    const ins = "insert into week_reports (org_id, week_start, data) values ($1, '2026-09-21', $2)";
+    await fails(U.deputy, ins, [orgA, data]);
+    await fails(U.head, ins, [orgA, data]);
+    await fails(U.admin, ins, [orgA, data]);
+    await fails(U.other, ins, [orgA, data]);
+    await as(U.leader, ins, [orgA, data]);
+    await as(U.leader, "update week_reports set data = $2 where org_id = $1", [orgA, { ...data, v: 2 }]);
+  });
+
+  it("читают лидер и админы; заместитель и начальник не видят", async () => {
+    expect(await as(U.deputy, "select * from week_reports")).toEqual([]);
+    expect(await as(U.head, "select * from week_reports")).toEqual([]);
+    expect(await as(U.other, "select * from week_reports")).toEqual([]);
+    expect(await as(U.admin, "select week_start from week_reports where org_id = $1", [orgA])).toHaveLength(1);
+    expect(await as(U.leader, "select week_start from week_reports where org_id = $1", [orgA])).toHaveLength(1);
+    // «тихий» update заместителя ничего не меняет
+    await as(U.deputy, "update week_reports set data = '{}' where org_id = $1", [orgA]);
+    const [r] = await as<{ data: { v: number } }>(U.leader, "select data from week_reports where org_id = $1", [orgA]);
+    expect(r.data.v).toBe(2);
+  });
+
+  it("публичная ссылка на отчёт: публикует только лидер, рядом с итогом недели той же даты", async () => {
+    await fails(U.deputy, "select publish_week($1, '2026-09-21', $2, 'report')", [orgA, data]);
+    await fails(U.head, "select publish_week($1, '2026-09-21', $2, 'report')", [orgA, data]);
+    const [{ publish_week: rep }] = await as<{ publish_week: string }>(U.leader, "select publish_week($1, '2026-09-21', $2, 'report')", [orgA, data]);
+    const [{ publish_week: week }] = await as<{ publish_week: string }>(U.deputy, "select publish_week($1, '2026-09-21', $2)", [orgA, { rows: [] }]);
+    expect(rep).not.toBe(week);
+    const [{ get_public_week: w }] = await as<{ get_public_week: { kind: string; payload: unknown; branding: { theme: string } } }>(null, "select get_public_week($1)", [rep]);
+    expect(w.kind).toBe("report");
+    expect(w.payload).toEqual(data);
+    expect(w.branding.theme).toBe("gold");
+    // заместитель не видит ссылку на отчёт и не может её отозвать
+    expect(await as(U.deputy, "select token from public_links where kind = 'report'")).toEqual([]);
+    await fails(U.deputy, "select revoke_public_link($1, '2026-09-21', 'report')", [orgA]);
+    await as(U.leader, "select revoke_public_link($1, '2026-09-21', 'report')", [orgA]);
+    const [{ get_public_week: gone }] = await as<{ get_public_week: unknown }>(null, "select get_public_week($1)", [rep]);
+    expect(gone).toBeNull();
+  });
+});
+
 describe("удаление организации", () => {
   it("только суперадмин и только с точным названием", async () => {
     const [{ create_organization: org }] = await as<{ create_organization: string }>(U.root, "select create_organization('Удалить меня','DEL',$1,'2026-10-05')", [CONFIG]);

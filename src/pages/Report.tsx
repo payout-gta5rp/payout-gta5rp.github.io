@@ -8,8 +8,8 @@ import { useBranding } from "@/branding";
 import { ReportDocument } from "@/components/ReportDocument";
 import { Badge, Button, Card, Field, Input, PageHeader, Segmented, Select } from "@/components/ui";
 import { cn, period } from "@/lib/format";
-import { lineParts, missing, newLeader, newLine, PLACEHOLDER, reportDepartments, type PublicReport, type ReportData, type ReportLine } from "@/lib/report";
-import { useWeekReport } from "@/lib/reportStore";
+import { isIsoDate, lineParts, missing, newLeader, newLine, PLACEHOLDER, reportDepartments, weekStartFor, type PublicReport, type ReportData, type ReportLine } from "@/lib/report";
+import { useReportWeeks, useWeekReport } from "@/lib/reportStore";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
 
@@ -21,17 +21,24 @@ export function ReportPage({ week }: { week?: string }) {
   const current = useStore((s) => s.current.start);
   const archive = useStore((s) => s.archive);
   const { emblem } = useBranding();
-  const start = week ?? current;
+  const start = isIsoDate(week) ? week : current;
   const { data: r, update, saved, error } = useWeekReport(start, canEdit);
+  const withReports = useReportWeeks(saved ? start : null);
   const [mode, setMode] = useState<"fill" | "structure">("fill");
 
-  const weeks = useMemo(
-    () => [
-      { value: current, label: `${period(current)} · текущая` },
-      ...[...archive].reverse().map((w) => ({ value: w.start, label: `${period(w.start)} · закрыта` })),
-    ],
-    [current, archive],
-  );
+  const weeks = useMemo(() => {
+    const closed = new Set(archive.map((w) => w.start));
+    const reported = new Set(withReports);
+    const all = new Set([current, start, ...closed, ...reported]);
+    return [...all]
+      .sort()
+      .reverse()
+      .map((w) => ({
+        value: w,
+        label: `${period(w)} · ${w === current ? "текущая" : closed.has(w) ? "закрыта" : reported.has(w) ? "есть отчёт" : "новый отчёт"}`,
+      }));
+  }, [current, start, archive, withReports]);
+  const openWeek = (w: string) => go({ name: "report", id: w === current ? undefined : w });
 
   const status = error ? (
     <Badge color="#fb7185">ошибка: {error}</Badge>
@@ -52,7 +59,16 @@ export function ReportPage({ week }: { week?: string }) {
         subtitle={<span className="flex flex-wrap items-center gap-2">Еженедельный отчёт организации. Видит руководство: лидер и заместители. {status}</span>}
         actions={
           <>
-            <Select value={start} onChange={(v) => go({ name: "report", id: v === current ? undefined : v })} options={weeks} className="w-64" />
+            <Select value={start} onChange={openWeek} options={weeks} className="w-64" />
+            <label title="Открыть отчёт за неделю, в которую попадает этот день" className="flex items-center gap-2 text-xs text-muted">
+              или день
+              <Input
+                type="date"
+                value={start}
+                onChange={(e) => isIsoDate(e.target.value) && openWeek(weekStartFor(e.target.value, current))}
+                className="w-40 font-mono"
+              />
+            </label>
             {r && (
               <PublishLink
                 kind="report"

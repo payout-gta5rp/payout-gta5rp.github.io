@@ -36,3 +36,16 @@ describe("отчёт губернатору", () => {
     expect(missing(r)).toEqual(["без числа: 7", "без доказательств: 9", "нет итога по премиям"]);
   });
 });
+
+describe("выбор недели по дате", () => {
+  it("любой день попадает в свою неделю в цикле организации", async () => {
+    const { weekStartFor, isIsoDate } = await import("./report");
+    expect(weekStartFor("2026-11-18", "2026-12-07")).toBe("2026-11-16"); // среда → понедельник
+    expect(weekStartFor("2026-11-22", "2026-12-07")).toBe("2026-11-16"); // воскресенье — та же неделя
+    expect(weekStartFor("2026-12-09", "2026-12-07")).toBe("2026-12-07");
+    expect(weekStartFor("2026-11-18", "2026-12-06")).toBe("2026-11-15"); // неделя организации с воскресенья
+    expect(isIsoDate("2026-11-16")).toBe(true);
+    expect(isIsoDate("abc")).toBe(false);
+    expect(isIsoDate(undefined)).toBe(false);
+  });
+});

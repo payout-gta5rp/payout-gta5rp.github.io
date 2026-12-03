@@ -96,3 +96,24 @@ export function useWeekReport(start: string, canEdit: boolean) {
 
   return { data, update, saved, error };
 }
+
+/** Недели, за которые уже есть сохранённые отчёты (чтобы к ним можно было вернуться из списка). */
+export function useReportWeeks(refreshKey: unknown): string[] {
+  const orgId = useCloud((s) => s.orgId);
+  const local = useLocalReports((s) => s.byWeek);
+  const [cloud, setCloud] = useState<string[]>([]);
+  const isCloud = useCloud((s) => s.status !== "off");
+  useEffect(() => {
+    if (!isCloud || !orgId) return;
+    let alive = true;
+    void sb()
+      .from("week_reports")
+      .select("week_start")
+      .eq("org_id", orgId)
+      .then((r) => alive && !r.error && setCloud((r.data as { week_start: string }[]).map((x) => x.week_start)));
+    return () => {
+      alive = false;
+    };
+  }, [isCloud, orgId, refreshKey]);
+  return isCloud ? cloud : Object.keys(local);
+}

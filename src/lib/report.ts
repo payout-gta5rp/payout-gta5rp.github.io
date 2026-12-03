@@ -119,3 +119,13 @@ export interface PublicReport {
   orgName: string;
   departments: string;
 }
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const isIsoDate = (s: string | undefined): s is string => !!s && ISO.test(s) && !Number.isNaN(Date.parse(s));
+
+/** Начало недели, в которую попадает день, — в цикле недель организации (от её текущей недели). */
+export function weekStartFor(day: string, anchor: string): string {
+  const ms = 86_400_000;
+  const diff = Math.round((Date.parse(day) - Date.parse(anchor)) / ms);
+  return addDays(anchor, Math.floor(diff / 7) * 7);
+}

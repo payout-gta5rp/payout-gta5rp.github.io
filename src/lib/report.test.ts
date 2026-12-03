@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultReport, lineText, missing, newLine, nextReport, numberSlots, reportDepartments, reportPeriod } from "./report";
+import { defaultReport, lineText, missing, newLine, nextReport, numberSlots, reportDepartments, reportPeriod, reportProgress } from "./report";
 
 describe("отчёт губернатору", () => {
   it("числа подставляются в строку по порядку, пустые — многоточием", () => {
@@ -7,6 +7,12 @@ describe("отчёт губернатору", () => {
     expect(numberSlots(l)).toBe(2);
     expect(lineText(l)).toBe("Было выписано более 3 взысканий, казна пополнена на … тысяч");
     expect(lineText({ ...newLine("Участие в ганшопах") })).toBe("Участие в ганшопах");
+  });
+
+  it("прогресс считает числа, доказательства и итог по премиям", () => {
+    const r = { ...defaultReport({ short: "LSSD" }), lines: [{ ...newLine("Было {n} и {n}"), values: ["1", " "], proof: "https://x" }, newLine("Без чисел")] };
+    expect(reportProgress(r)).toEqual({ filled: 2, total: 5 });
+    expect(reportProgress({ ...r, bonusTotal: "1$" }).filled).toBe(3);
   });
 
   it("период и отделы как в документе", () => {

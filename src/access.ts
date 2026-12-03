@@ -20,6 +20,8 @@ export interface Access {
   manageMembers: boolean;
   /** Видит отчёт губернатору (руководство и админы платформы). */
   report: boolean;
+  /** Пишет, публикует и удаляет отчёты губернатору. */
+  editReport: boolean;
   /** null — все отделы; иначе только эти. */
   deptScope: string[] | null;
   readOnly: boolean;
@@ -37,6 +39,7 @@ const FULL: Access = {
   closeWeek: true,
   manageMembers: false,
   report: true,
+  editReport: true,
   deptScope: null,
   readOnly: false,
 };
@@ -62,6 +65,7 @@ export function useAccess(): Access {
     closeWeek: manager,
     manageMembers: manager || !!platform,
     report: manager || !!platform,
+    editReport: manager || platform === "superadmin",
     deptScope: role === "head" ? org?.deptIds ?? [] : null,
     readOnly: role === "admin",
   };

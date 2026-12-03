@@ -16,7 +16,7 @@ import { useStore } from "@/store";
 /** Отчёт губернатору за неделю: слева заполнение, справа — готовый лист. */
 export function ReportPage({ week }: { week?: string }) {
   const a = useAccess();
-  const canEdit = !a.cloud || a.role === "leader" || a.role === "deputy" || a.platform === "superadmin";
+  const canEdit = a.editReport;
   const config = useStore((s) => s.config);
   const current = useStore((s) => s.current.start);
   const archive = useStore((s) => s.archive);

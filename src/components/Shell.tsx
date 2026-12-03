@@ -3,6 +3,7 @@ import {
   Archive,
   Building2,
   ChevronsUpDown,
+  FolderArchive,
   LogOut,
   ScrollText,
   ShieldCheck,
@@ -40,10 +41,11 @@ const NAV: { route: Route; label: string; icon: ReactNode; key: string; group: s
   { route: { name: "payouts" }, label: "Ведомость", icon: <Wallet size={17} />, key: "3", group: "Неделя" },
   { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4", group: "Документы" },
   { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "5", group: "Документы" },
-  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "6", group: "Организация" },
-  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "7", group: "Организация" },
-  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "8", group: "Организация" },
-  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "9", group: "Организация" },
+  { route: { name: "reports" }, label: "Архив отчётов", icon: <FolderArchive size={17} />, key: "6", group: "Документы" },
+  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "7", group: "Организация" },
+  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "8", group: "Организация" },
+  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "9", group: "Организация" },
+  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "0", group: "Организация" },
 ];
 
 /** Пункты меню, доступные текущей роли. */
@@ -52,7 +54,7 @@ function useNav() {
   return NAV.filter((n) => {
     if (a.role === "head") return n.route.name === "week" || (n.route.name === "admin" && !!a.platform);
     if (n.route.name === "members") return a.cloud && a.manageMembers;
-    if (n.route.name === "report") return a.report;
+    if (n.route.name === "report" || n.route.name === "reports") return a.report;
     if (n.route.name === "admin") return a.cloud && !!a.platform;
     return true;
   });
@@ -84,7 +86,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       } else if (mod && !typing && e.code === "KeyY") {
         e.preventDefault();
         useStore.getState().redo();
-      } else if (e.altKey && /^[1-9]$/.test(e.key)) {
+      } else if (e.altKey && /^[0-9]$/.test(e.key)) {
         const item = navRef.current.find((n) => n.key === e.key);
         if (item) {
           e.preventDefault();

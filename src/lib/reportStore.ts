@@ -6,13 +6,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { rpc } from "@/cloud/api";
 import { sb } from "@/cloud/client";
 import { currentOrg, useCloud } from "@/cloud/session";
 import { useStore } from "@/store";
 import { defaultReport, nextReport, type ReportData } from "./report";
 
-const useLocalReports = create<{ byWeek: Record<string, ReportData>; put: (start: string, r: ReportData) => void }>()(
-  persist((set) => ({ byWeek: {}, put: (start, r) => set((s) => ({ byWeek: { ...s.byWeek, [start]: r } })) }), { name: "payout:reports" }),
+interface LocalReports {
+  byWeek: Record<string, ReportData>;
+  /** Когда отчёт последний раз менялся (для архива). */
+  times: Record<string, string>;
+  put: (start: string, r: ReportData) => void;
+  remove: (start: string) => void;
+}
+
+const useLocalReports = create<LocalReports>()(
+  persist(
+    (set) => ({
+      byWeek: {},
+      times: {},
+      put: (start, r) => set((s) => ({ byWeek: { ...s.byWeek, [start]: r }, times: { ...s.times, [start]: new Date().toISOString() } })),
+      remove: (start) =>
+        set((s) => {
+          const { [start]: _r, ...byWeek } = s.byWeek;
+          const { [start]: _t, ...times } = s.times;
+          return { byWeek, times };
+        }),
+    }),
+    { name: "payout:reports" },
+  ),
 );
 
 const cloudOn = () => useCloud.getState().status !== "off";
@@ -95,6 +117,63 @@ export function useWeekReport(start: string, canEdit: boolean) {
   );
 
   return { data, update, saved, error };
+}
+
+export interface SavedReport {
+  start: string;
+  data: ReportData;
+  updatedAt: string | null;
+  /** Есть действующая публичная ссылка. */
+  published: boolean;
+}
+
+async function fetchReportList(): Promise<SavedReport[]> {
+  if (!cloudOn()) {
+    const { byWeek, times } = useLocalReports.getState();
+    return Object.entries(byWeek).map(([start, data]) => ({ start, data, updatedAt: times[start] ?? null, published: false }));
+  }
+  const org = currentOrg()!.id;
+  const [reports, links] = await Promise.all([
+    sb().from("week_reports").select("week_start, data, updated_at").eq("org_id", org),
+    sb().from("public_links").select("week_start").eq("org_id", org).eq("kind", "report").is("revoked_at", null),
+  ]);
+  if (reports.error) throw new Error(reports.error.message);
+  const live = new Set(((links.data ?? []) as { week_start: string }[]).map((l) => l.week_start));
+  return (reports.data as { week_start: string; data: ReportData; updated_at: string }[]).map((r) => ({
+    start: r.week_start,
+    data: r.data,
+    updatedAt: r.updated_at,
+    published: live.has(r.week_start),
+  }));
+}
+
+/** Все сохранённые отчёты организации, новые сверху. */
+export function useReportList() {
+  const orgId = useCloud((s) => s.orgId);
+  const [items, setItems] = useState<SavedReport[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setError(null);
+    fetchReportList()
+      .then((list) => alive && setItems(list.sort((a, b) => b.start.localeCompare(a.start))))
+      .catch((e) => alive && setError((e as Error).message));
+    return () => {
+      alive = false;
+    };
+  }, [orgId, tick]);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return { items, error, reload };
+}
+
+/** Удалить отчёт недели; публичная ссылка на него тоже отключается. */
+export async function deleteReport(start: string, published: boolean) {
+  if (!cloudOn()) return useLocalReports.getState().remove(start);
+  const org = currentOrg()!.id;
+  if (published) await rpc.revokeLink(org, start, "report");
+  const r = await sb().from("week_reports").delete().eq("org_id", org).eq("week_start", start);
+  if (r.error) throw new Error(r.error.message);
 }
 
 /** Недели, за которые уже есть сохранённые отчёты (чтобы к ним можно было вернуться из списка). */

@@ -108,6 +108,18 @@ export function missing(r: ReportData): string[] {
   return out;
 }
 
+/** Сколько полей отчёта заполнено: числа, доказательства и итог по премиям. */
+export function reportProgress(r: ReportData): { filled: number; total: number } {
+  let filled = r.bonusTotal.trim() ? 1 : 0;
+  let total = 1;
+  for (const l of r.lines) {
+    const slots = numberSlots(l);
+    total += slots + 1;
+    filled += Array.from({ length: slots }, (_, i) => l.values[i]?.trim()).filter(Boolean).length + (l.proof.trim() ? 1 : 0);
+  }
+  return { filled, total };
+}
+
 /** Только http(s)-ссылки становятся кликабельными. */
 export const safeUrl = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : null);
 

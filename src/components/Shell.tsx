@@ -34,16 +34,16 @@ import { downloadCurrentReport } from "@/export/report";
 import { AppMark, Kbd, OrgMark, Progress } from "./ui";
 import { useBranding } from "@/branding";
 
-const NAV: { route: Route; label: string; icon: ReactNode; key: string }[] = [
-  { route: { name: "overview" }, label: "Обзор", icon: <LayoutDashboard size={17} />, key: "1" },
-  { route: { name: "week" }, label: "Ввод недели", icon: <Calculator size={17} />, key: "2" },
-  { route: { name: "payouts" }, label: "Ведомость", icon: <Wallet size={17} />, key: "3" },
-  { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4" },
-  { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "5" },
-  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "6" },
-  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "7" },
-  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "8" },
-  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "9" },
+const NAV: { route: Route; label: string; icon: ReactNode; key: string; group: string }[] = [
+  { route: { name: "overview" }, label: "Обзор", icon: <LayoutDashboard size={17} />, key: "1", group: "Неделя" },
+  { route: { name: "week" }, label: "Ввод недели", icon: <Calculator size={17} />, key: "2", group: "Неделя" },
+  { route: { name: "payouts" }, label: "Ведомость", icon: <Wallet size={17} />, key: "3", group: "Неделя" },
+  { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4", group: "Документы" },
+  { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "5", group: "Документы" },
+  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "6", group: "Организация" },
+  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "7", group: "Организация" },
+  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "8", group: "Организация" },
+  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "9", group: "Организация" },
 ];
 
 /** Пункты меню, доступные текущей роли. */
@@ -68,6 +68,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   const ui = useUi();
   const nav = useNav();
   const access = useAccess();
+  const { emblem } = useBranding();
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -116,11 +117,13 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         <OrgCard short={config.short} name={config.name} />
 
         <nav className="space-y-0.5">
-          {nav.map((n) => {
+          {nav.map((n, i) => {
             const active = n.route.name === route.name;
+            const groupStart = nav.length > 3 && n.group !== nav[i - 1]?.group;
             return (
+              <div key={n.route.name}>
+              {groupStart && <div className={cn("px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-faint", i > 0 && "pt-4")}>{n.group}</div>}
               <a
-                key={n.route.name}
                 href={href(n.route)}
                 className={cn(
                   "group relative flex h-9 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-colors",
@@ -146,6 +149,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
                   <Kbd>Alt {n.key}</Kbd>
                 </span>
               </a>
+              </div>
             );
           })}
         </nav>
@@ -187,9 +191,18 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
 
       {/* Main */}
       <main className="relative z-10 flex min-w-0 flex-1 flex-col">
+        {emblem && (
+          <img
+            src={emblem}
+            alt=""
+            aria-hidden
+            className="pointer-events-none absolute -bottom-24 -right-24 size-[560px] select-none object-contain opacity-[0.06] grayscale-[30%]"
+          />
+        )}
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-white/[0.05] px-4 md:px-8">
           <div className="flex items-center gap-1.5 text-[13px] text-muted">
-            <span className="md:hidden font-semibold text-fg">Payout</span>
+            {emblem && <img src={emblem} alt="" className="size-5 object-contain" />}
+            <span className="md:hidden font-semibold text-fg">{config.short || "Payout"}</span>
             <span className="hidden md:inline">{config.short}</span>
             <ChevronRight size={14} className="hidden md:inline" />
             <span className="text-fg-2">{NAV.find((n) => n.route.name === route.name)?.label}</span>
@@ -238,7 +251,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
           ))}
         </nav>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="relative min-h-0 flex-1 overflow-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={route.name + ("id" in route ? route.id ?? "" : "")}

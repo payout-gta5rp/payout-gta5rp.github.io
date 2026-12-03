@@ -114,12 +114,12 @@ export function CloseWeekDialog() {
       </div>
       {(unpaid.length > 0 || duplicate) && !empty && (
         <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm text-fg-2">
-          <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="size-4 accent-[#8b6cff]" />
+          <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="size-4 accent-accent" />
           Всё равно закрыть
         </label>
       )}
       <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-fg-2">
-        <input type="checkbox" checked={withReport} onChange={(e) => setWithReport(e.target.checked)} className="size-4 accent-[#8b6cff]" />
+        <input type="checkbox" checked={withReport} onChange={(e) => setWithReport(e.target.checked)} className="size-4 accent-accent" />
         <FileSpreadsheet size={15} className="text-good" /> Сразу скачать отчёт .xlsx для админов
       </label>
     </Modal>

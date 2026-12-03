@@ -14,9 +14,11 @@ import { cn, money } from "@/lib/format";
 import { useCurrentCalc } from "@/hooks";
 import { go } from "@/lib/router";
 import { exportWorkspace, uid, useStore } from "@/store";
+import { BrandingSettings } from "@/components/BrandingSettings";
 
 const TABS = [
   { value: "general", label: "Общие" },
+  { value: "branding", label: "Оформление" },
   { value: "departments", label: "Отделы" },
   { value: "positions", label: "Должности" },
   { value: "actions", label: "Действия" },
@@ -41,7 +43,7 @@ export function SettingsPage({ tab = "general" }: { tab?: string }) {
           Только просмотр: настройки меняет лидер организации.
         </div>
       )}
-      <fieldset disabled={locked && tab !== "data"} className="contents">
+      <fieldset disabled={locked && tab !== "data" && tab !== "branding"} className="contents">
         {tab === "general" && <General />}
         {tab === "departments" && <Departments />}
         {tab === "positions" && <Positions />}
@@ -49,6 +51,7 @@ export function SettingsPage({ tab = "general" }: { tab?: string }) {
         {tab === "methods" && <Methods />}
       </fieldset>
       {tab === "data" && <Data />}
+      {tab === "branding" && <BrandingSettings locked={locked} />}
     </div>
   );
 }
@@ -706,7 +709,7 @@ function Methods() {
                 type="radio"
                 checked={c.rules.defaultMethodId === m.id}
                 onChange={() => upd((x) => void (x.rules.defaultMethodId = m.id))}
-                className="accent-[#8b6cff]"
+                className="accent-accent"
               />
               по умолчанию
             </label>

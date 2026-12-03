@@ -258,7 +258,7 @@ function EmployeeCard({ id }: { id: string }) {
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               {d && <Badge color={d.color}>{d.name}</Badge>}
               <Badge>{pos?.name}</Badge>
-              {pos && pos.multiplier !== 100 && <Badge color="#22d3ee">множитель ×{pos.multiplier / 100}</Badge>}
+              {pos && pos.multiplier !== 100 && <Badge color="var(--color-accent-2)">множитель ×{pos.multiplier / 100}</Badge>}
               <span className="font-mono text-xs text-muted">паспорт {emp.passport || "—"}</span>
               {!emp.active && <Badge color="#fb7185">не в премии</Badge>}
             </div>
@@ -272,8 +272,8 @@ function EmployeeCard({ id }: { id: string }) {
       </Card>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Эта неделя" value={money(calc.lines[id]?.gross ?? 0)} sub={`${calc.lines[id]?.points ?? 0} баллов`} accent="#8b6cff" />
-        <Stat label="Получено всего" value={money(total)} sub={cur} accent="#22d3ee" />
+        <Stat label="Эта неделя" value={money(calc.lines[id]?.gross ?? 0)} sub={`${calc.lines[id]?.points ?? 0} баллов`} accent="var(--color-accent)" />
+        <Stat label="Получено всего" value={money(total)} sub={cur} accent="var(--color-accent-2)" />
         <Stat label="Недель с премией" value={paid.length} sub={`из ${history.length} в составе`} accent="#34d399" />
         <Stat label="Средняя / максимум" value={money(paid.length ? total / paid.length : 0)} sub={`макс. ${money(max)}`} accent="#fbbf24" />
       </div>

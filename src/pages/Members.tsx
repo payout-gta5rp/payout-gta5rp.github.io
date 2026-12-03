@@ -9,7 +9,7 @@ import { cn, dmy } from "@/lib/format";
 import { useStore } from "@/store";
 
 const ROLE_NAME: Record<OrgRole, string> = { leader: "Лидер", deputy: "Заместитель", head: "Начальник отдела" };
-const ROLE_COLOR: Record<OrgRole, string> = { leader: "#fbbf24", deputy: "#8b6cff", head: "#22d3ee" };
+const ROLE_COLOR: Record<OrgRole, string> = { leader: "#fbbf24", deputy: "var(--color-accent)", head: "var(--color-accent-2)" };
 const RANK: Record<OrgRole, number> = { leader: 3, deputy: 2, head: 1 };
 
 export function MembersPage() {

@@ -2,6 +2,7 @@
  * Тонкий слой над Supabase: запросы и преобразование строк базы в типы приложения.
  * Все проверки прав — на сервере (RLS и функции), здесь только транспорт.
  */
+import type { Branding } from "@/branding";
 import type { ClosedWeek, Employee, Entry, OrgConfig } from "@/engine/types";
 import { sb } from "./client";
 
@@ -17,6 +18,7 @@ export interface OrgSummary {
   deptIds: string[];
   config: OrgConfig;
   currentStart: string;
+  branding: Branding;
 }
 
 export interface Profile {
@@ -63,6 +65,7 @@ export async function myOrgs(): Promise<OrgSummary[]> {
     dept_ids: string[];
     config: OrgConfig;
     current_start: string;
+    branding: Branding | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -72,6 +75,7 @@ export async function myOrgs(): Promise<OrgSummary[]> {
     deptIds: r.dept_ids ?? [],
     config: { ...r.config, name: r.name, short: r.short },
     currentStart: r.current_start,
+    branding: r.branding ?? {},
   }));
 }
 
@@ -223,17 +227,34 @@ export const rpc = {
   setPlatformRole: async (user: string, role: PlatformRole | null) =>
     check(await sb().rpc("set_platform_role", { p_user: user, p_role: role })),
   findProfiles: async (q: string) => check(await sb().rpc("find_profiles", { q })) as Profile[],
-  publishWeek: async (org: string, start: string, payload: unknown) =>
-    check(await sb().rpc("publish_week", { p_org: org, p_start: start, p_payload: payload })) as string,
-  revokeLink: async (org: string, start: string) => check(await sb().rpc("revoke_public_link", { p_org: org, p_start: start })),
+  updateBranding: async (org: string, b: Branding) => check(await sb().rpc("update_branding", { p_org: org, p_branding: b })),
+  publishWeek: async (org: string, start: string, payload: unknown, kind: LinkKind = "week") =>
+    check(await sb().rpc("publish_week", { p_org: org, p_start: start, p_payload: payload, p_kind: kind })) as string,
+  revokeLink: async (org: string, start: string, kind: LinkKind = "week") =>
+    check(await sb().rpc("revoke_public_link", { p_org: org, p_start: start, p_kind: kind })),
   getPublicWeek: async (token: string) =>
-    check(await sb().rpc("get_public_week", { p_token: token })) as { payload: unknown; updatedAt: string; weekStart: string } | null,
+    check(await sb().rpc("get_public_week", { p_token: token })) as {
+      payload: unknown;
+      updatedAt: string;
+      weekStart: string;
+      kind?: LinkKind;
+      branding?: Branding | null;
+    } | null,
   deleteOrganization: async (org: string, name: string) =>
     check(await sb().rpc("delete_organization", { p_org: org, p_confirm_name: name })),
 };
 
-export async function loadPublicLink(org: string, start: string) {
-  const r = await sb().from("public_links").select("token, updated_at, revoked_at").eq("org_id", org).eq("week_start", start).maybeSingle();
+/** Публичная ссылка: итог недели (ведомость) или отчёт губернатору. */
+export type LinkKind = "week" | "report";
+
+export async function loadPublicLink(org: string, start: string, kind: LinkKind = "week") {
+  const r = await sb()
+    .from("public_links")
+    .select("token, updated_at, revoked_at")
+    .eq("org_id", org)
+    .eq("week_start", start)
+    .eq("kind", kind)
+    .maybeSingle();
   return check(r) as { token: string; updated_at: string; revoked_at: string | null } | null;
 }
 

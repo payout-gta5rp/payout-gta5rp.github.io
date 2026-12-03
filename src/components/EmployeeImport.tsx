@@ -134,7 +134,7 @@ export function EmployeeImport({
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <label className="flex cursor-pointer items-center gap-2 text-fg-2">
-              <input type="checkbox" checked={create} onChange={(e) => setCreate(e.target.checked)} className="size-4 accent-[#8b6cff]" />
+              <input type="checkbox" checked={create} onChange={(e) => setCreate(e.target.checked)} className="size-4 accent-accent" />
               Создавать недостающие отделы и должности
             </label>
             <span className="text-muted">Если не указано:</span>
@@ -185,8 +185,8 @@ export function EmployeeImport({
           <div className="flex flex-wrap gap-2 text-xs">
             <Badge color="#34d399">готово к импорту: {result.plan?.employees.length ?? 0}</Badge>
             {result.rows.some((r) => r.problem) && <Badge color="#fbbf24">пропущено: {result.rows.filter((r) => r.problem).length}</Badge>}
-            {!!result.plan?.newDepartments.length && <Badge color="#22d3ee">новых отделов: {result.plan.newDepartments.length}</Badge>}
-            {!!result.plan?.newPositions.length && <Badge color="#22d3ee">новых должностей: {result.plan.newPositions.length}</Badge>}
+            {!!result.plan?.newDepartments.length && <Badge color="var(--color-accent-2)">новых отделов: {result.plan.newDepartments.length}</Badge>}
+            {!!result.plan?.newPositions.length && <Badge color="var(--color-accent-2)">новых должностей: {result.plan.newPositions.length}</Badge>}
           </div>
         </>
       )}

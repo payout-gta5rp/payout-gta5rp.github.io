@@ -133,7 +133,7 @@ function PlatformRoles() {
           <div key={r.user_id} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-3 py-2">
             {r.profile?.avatar_url ? <img src={r.profile.avatar_url} className="size-7 rounded-full" alt="" /> : <Avatar name={r.profile?.username ?? "?"} size={28} />}
             <span className="min-w-0 flex-1 truncate text-sm">{r.profile?.username}</span>
-            <Badge color={r.role === "superadmin" ? "#fbbf24" : "#8b6cff"}>{r.role === "superadmin" ? "суперадмин" : "админ"}</Badge>
+            <Badge color={r.role === "superadmin" ? "#fbbf24" : "var(--color-accent)"}>{r.role === "superadmin" ? "суперадмин" : "админ"}</Badge>
             {r.user_id !== me?.id && (
               <button title="Снять" onClick={() => void setRole(r.user_id, null)} className="cursor-pointer rounded p-1 text-muted hover:text-bad">
                 <ShieldOff size={14} />

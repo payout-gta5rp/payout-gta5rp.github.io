@@ -129,8 +129,8 @@ export function OverviewPage() {
       </Card>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Начислено за неделю" icon={<Wallet size={14} />} value={money(t.gross)} sub={avg ? `в среднем ${money(avg)} за неделю` : cur} accent="#8b6cff" />
-        <Stat label="Комиссия" icon={<FileSpreadsheet size={14} />} value={money(t.commission)} sub="электронные переводы" accent="#22d3ee" />
+        <Stat label="Начислено за неделю" icon={<Wallet size={14} />} value={money(t.gross)} sub={avg ? `в среднем ${money(avg)} за неделю` : cur} accent="var(--color-accent)" />
+        <Stat label="Комиссия" icon={<FileSpreadsheet size={14} />} value={money(t.commission)} sub="электронные переводы" accent="var(--color-accent-2)" />
         <Stat label="Средний балл" icon={<Users size={14} />} value={t.members ? Math.round(t.points / t.members) : 0} sub="на сотрудника в премии" accent="#34d399" />
         <Stat label="Лидер недели" icon={<Crown size={14} />} value={<span className="text-[18px]">{leader?.name ?? "—"}</span>} sub={calc.leader ? `${calc.leader.points} баллов` : ""} accent="#fbbf24" />
       </div>

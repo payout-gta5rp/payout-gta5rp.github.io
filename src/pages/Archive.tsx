@@ -37,8 +37,8 @@ export function ArchivePage({ id }: { id?: string }) {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Недель в архиве" value={items.length} accent="#8b6cff" />
-            <Stat label="Начислено всего" value={money(total)} accent="#22d3ee" />
+            <Stat label="Недель в архиве" value={items.length} accent="var(--color-accent)" />
+            <Stat label="Начислено всего" value={money(total)} accent="var(--color-accent-2)" />
             <Stat label="В среднем за неделю" value={money(total / items.length)} accent="#34d399" />
             <Stat label="Последняя неделя" value={<span className="text-[18px]">{period(list[0].week.start)}</span>} accent="#fbbf24" />
           </div>
@@ -125,8 +125,8 @@ function WeekView({ item, isLast }: { item: ReturnType<typeof useArchiveCalcs>[n
         }
       />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Начислено" value={money(calc.totals.gross)} sub={cur} accent="#8b6cff" />
-        <Stat label="К выдаче" value={money(calc.totals.net)} sub={`комиссия ${money(calc.totals.commission)}`} accent="#22d3ee" />
+        <Stat label="Начислено" value={money(calc.totals.gross)} sub={cur} accent="var(--color-accent)" />
+        <Stat label="К выдаче" value={money(calc.totals.net)} sub={`комиссия ${money(calc.totals.commission)}`} accent="var(--color-accent-2)" />
         <Stat label="Сотрудников" value={calc.totals.members} sub={`${calc.totals.points} баллов`} accent="#34d399" />
         <Stat label="Не выдано" value={money(calc.totals.unpaidNet)} sub={`${calc.totals.members - calc.totals.paidCount} чел.`} accent="#fb7185" />
       </div>

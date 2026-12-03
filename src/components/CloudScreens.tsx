@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useCloud } from "@/cloud/session";
 import { go } from "@/lib/router";
 import { useUi } from "@/uiStore";
-import { Button } from "./ui";
+import { AppMark, Button } from "./ui";
 
 function Frame({ children }: { children: ReactNode }) {
   return (
@@ -16,11 +16,7 @@ function Frame({ children }: { children: ReactNode }) {
         transition={{ duration: 0.35 }}
         className="relative w-full max-w-[460px] text-center"
       >
-        <div className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#9a7dff] to-[#22d3ee] shadow-[0_12px_40px_-10px_rgb(139_108_255/0.9)]">
-          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
-            <path d="M9 24V8h8a5 5 0 0 1 0 10H9" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <AppMark size={56} className="mx-auto mb-6" />
         {children}
       </motion.div>
     </div>

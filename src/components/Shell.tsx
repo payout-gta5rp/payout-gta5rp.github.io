@@ -30,7 +30,8 @@ import { go, href, type Route } from "@/lib/router";
 import { useStore } from "@/store";
 import { useUi } from "@/uiStore";
 import { downloadCurrentReport } from "@/export/report";
-import { Kbd, Progress } from "./ui";
+import { AppMark, Kbd, OrgMark, Progress } from "./ui";
+import { useBranding } from "@/branding";
 
 const NAV: { route: Route; label: string; icon: ReactNode; key: string }[] = [
   { route: { name: "overview" }, label: "Обзор", icon: <LayoutDashboard size={17} />, key: "1" },
@@ -102,11 +103,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
       {/* Sidebar */}
       <aside className="relative z-10 hidden w-[248px] shrink-0 flex-col border-r border-white/[0.06] bg-ink-950/40 px-3 py-4 backdrop-blur-xl md:flex">
         <a href={href({ name: "overview" })} className="flex items-center gap-2.5 px-2 pb-5">
-          <div className="grid size-8 place-items-center rounded-[10px] bg-gradient-to-br from-[#9a7dff] to-[#22d3ee] shadow-[0_6px_20px_-6px_rgb(139_108_255/0.8)]">
-            <svg width="16" height="16" viewBox="0 0 32 32" fill="none">
-              <path d="M9 24V8h8a5 5 0 0 1 0 10H9" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <AppMark size={32} />
           <div className="leading-tight">
             <div className="text-[15px] font-semibold tracking-tight">Payout</div>
             <div className="text-[11px] text-muted">учёт премий</div>
@@ -401,13 +398,14 @@ function OrgCard({ short, name }: { short: string; name: string }) {
   const orgs = useCloud((s) => s.orgs);
   const orgId = useCloud((s) => s.orgId);
   const a = useAccess();
+  const { emblem } = useBranding();
   const many = a.cloud && orgs.length > 1;
   return (
-    <div className="relative mb-4 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3">
-      <div className="flex items-center gap-2">
-        <div className="grid size-7 place-items-center rounded-lg bg-white/[0.06] text-[10px] font-bold tracking-wide">{short.slice(0, 4)}</div>
+    <div className="relative mb-4 overflow-hidden rounded-xl border border-white/[0.06] bg-gradient-to-br from-accent/[0.09] to-white/[0.02] p-3">
+      <div className="flex items-center gap-2.5">
+        <OrgMark short={short} emblem={emblem} size={emblem ? 40 : 30} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-medium">{short}</div>
+          <div className="truncate text-[14px] font-semibold tracking-tight">{short}</div>
           <div className="truncate text-[11px] text-muted">{a.cloud ? ROLE_LABEL[a.role] || name : name}</div>
         </div>
         {many && <ChevronsUpDown size={14} className="text-muted" />}

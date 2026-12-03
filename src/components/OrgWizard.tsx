@@ -137,8 +137,8 @@ function Body({ onClose }: { onClose: () => void }) {
     <div className="relative mx-auto flex min-h-full max-w-[920px] flex-col px-4 py-8 md:py-12">
       <div className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#9a7dff] to-[#22d3ee]">
-            <Building2 size={20} className="text-white" />
+          <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2">
+            <Building2 size={20} className="text-on-accent" />
           </div>
           <div>
             <div className="text-lg font-semibold">Новая организация</div>

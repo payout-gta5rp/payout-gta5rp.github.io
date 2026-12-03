@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Workspace } from "@/data/templates";
 import { useStore } from "@/store";
 import { useUi } from "@/uiStore";
-import { Button } from "./ui";
+import { AppMark, Button } from "./ui";
 
 /** Первый запуск: организации ещё нет. */
 export function Welcome() {
@@ -44,11 +44,7 @@ export function Welcome() {
         transition={{ duration: 0.4 }}
         className="relative w-full max-w-[760px] text-center"
       >
-        <div className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-[#9a7dff] to-[#22d3ee] shadow-[0_12px_40px_-10px_rgb(139_108_255/0.9)]">
-          <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
-            <path d="M9 24V8h8a5 5 0 0 1 0 10H9" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <AppMark size={64} className="mx-auto mb-6" />
         <h1 className="text-[40px] font-semibold leading-tight tracking-tight md:text-[52px]">
           <span className="text-gradient">Payout</span>
         </h1>

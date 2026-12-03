@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/cloud/api";
 import { cloudEnabled } from "@/cloud/client";
-import { Badge, Button, Card, Dot, Stat } from "@/components/ui";
+import { AppMark, Badge, Button, Card, Dot, OrgMark, Stat } from "@/components/ui";
 import { cn, dmy, money, period } from "@/lib/format";
+import { applyTheme, type Branding } from "@/branding";
 import { payloadToTsv, payloadToXlsx, type PublicPayload } from "@/lib/publicWeek";
 
 /** Страница по публичной ссылке: только опубликованная таблица, вход не нужен. */
 export function PublicWeekPage({ token }: { token: string }) {
   const [state, setState] = useState<"loading" | "missing" | "ready">("loading");
-  const [data, setData] = useState<{ payload: PublicPayload; updatedAt: string } | null>(null);
+  const [data, setData] = useState<{ payload: PublicPayload; updatedAt: string; branding: Branding } | null>(null);
 
   useEffect(() => {
     if (!cloudEnabled) return setState("missing");
@@ -19,7 +20,9 @@ export function PublicWeekPage({ token }: { token: string }) {
       .getPublicWeek(token)
       .then((r) => {
         if (!r) return setState("missing");
-        setData({ payload: r.payload as PublicPayload, updatedAt: r.updatedAt });
+        const branding = r.branding ?? {};
+        applyTheme(branding.theme);
+        setData({ payload: r.payload as PublicPayload, updatedAt: r.updatedAt, branding });
         setState("ready");
       })
       .catch(() => setState("missing"));
@@ -64,6 +67,8 @@ export function PublicWeekPage({ token }: { token: string }) {
     <Shell>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {data.branding.emblem && <OrgMark short={p.short} emblem={data.branding.emblem} size={72} />}
           <div>
             <div className="flex items-center gap-2 text-sm text-muted">
               {p.orgName}
@@ -74,6 +79,7 @@ export function PublicWeekPage({ token }: { token: string }) {
             <h1 className="mt-1 text-[28px] font-semibold tracking-tight">
               {p.short} · <span className="text-gradient">{period(p.start)}</span>
             </h1>
+          </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void copy()}>
@@ -86,8 +92,8 @@ export function PublicWeekPage({ token }: { token: string }) {
         </div>
 
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Сотрудников" value={t.members} sub={p.showPoints ? `${t.points.toLocaleString("ru-RU")} баллов` : undefined} accent="#8b6cff" />
-          <Stat label="Начислено" value={money(t.gross)} sub={cur} accent="#22d3ee" />
+          <Stat label="Сотрудников" value={t.members} sub={p.showPoints ? `${t.points.toLocaleString("ru-RU")} баллов` : undefined} accent="var(--color-accent)" />
+          <Stat label="Начислено" value={money(t.gross)} sub={cur} accent="var(--color-accent-2)" />
           <Stat label="К выдаче" value={money(t.net)} sub={`комиссия ${money(t.commission)}`} accent="#34d399" />
           <Stat label="Выдано" value={`${t.paidCount} из ${t.members}`} sub={t.unpaidNet ? `не выдано ${money(t.unpaidNet, cur)}` : "всё выдано"} accent="#fbbf24" />
         </div>
@@ -155,11 +161,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="aurora" />
       <div className="relative mx-auto max-w-[1100px] px-4 py-8 md:px-8">
         <a href="#/" className="mb-8 flex items-center gap-2.5">
-          <div className="grid size-8 place-items-center rounded-[10px] bg-gradient-to-br from-[#9a7dff] to-[#22d3ee]">
-            <svg width="16" height="16" viewBox="0 0 32 32" fill="none">
-              <path d="M9 24V8h8a5 5 0 0 1 0 10H9" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <AppMark size={32} />
           <span className="text-[15px] font-semibold tracking-tight">Payout</span>
         </a>
         {children}

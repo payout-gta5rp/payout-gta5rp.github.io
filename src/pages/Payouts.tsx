@@ -96,8 +96,8 @@ export function PayoutsPage() {
       </Card>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Начислено" icon={<Wallet size={14} />} value={money(t.gross)} sub={cur} accent="#8b6cff" />
-        <Stat label="Комиссия" icon={<Percent size={14} />} value={money(t.commission)} sub="за электронные переводы" accent="#22d3ee" />
+        <Stat label="Начислено" icon={<Wallet size={14} />} value={money(t.gross)} sub={cur} accent="var(--color-accent)" />
+        <Stat label="Комиссия" icon={<Percent size={14} />} value={money(t.commission)} sub="за электронные переводы" accent="var(--color-accent-2)" />
         <Stat label="К выдаче" icon={<Check size={14} />} value={money(t.net)} sub="после комиссии" accent="#34d399" />
         <Stat label="Осталось выдать" icon={<Clock size={14} />} value={money(t.unpaidNet)} sub={`${t.members - t.paidCount} чел.`} accent="#fb7185" />
       </div>

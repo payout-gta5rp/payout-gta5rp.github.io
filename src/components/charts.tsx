@@ -46,7 +46,7 @@ export function WeekBars({
                 className={cn(
                   "w-[min(28px,60%)] rounded-t-[4px] transition-all duration-300",
                   d.current
-                    ? "bg-[repeating-linear-gradient(135deg,rgb(139_108_255/0.55)_0_4px,rgb(139_108_255/0.25)_4px_8px)]"
+                    ? "bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-accent)_55%,transparent)_0_4px,color-mix(in_srgb,var(--color-accent)_25%,transparent)_4px_8px)]"
                     : "bg-gradient-to-t from-accent/70 to-accent-2/80",
                   hover === i && "brightness-125",
                   hover != null && hover !== i && "opacity-50",

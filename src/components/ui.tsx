@@ -25,7 +25,7 @@ export function Button({
         size === "md" && "h-9 px-3.5 text-sm",
         size === "lg" && "h-11 px-5 text-[15px]",
         variant === "primary" &&
-          "text-white bg-gradient-to-b from-[#9a7dff] to-[#7253f5] shadow-[0_1px_0_0_rgb(255_255_255/0.25)_inset,0_8px_24px_-8px_rgb(139_108_255/0.7)] hover:brightness-110",
+          "text-on-accent bg-gradient-to-b from-[color-mix(in_srgb,var(--color-accent)_82%,white)] to-accent shadow-[0_1px_0_0_rgb(255_255_255/0.25)_inset,0_8px_24px_-8px_color-mix(in_srgb,var(--color-accent)_70%,transparent)] hover:brightness-110",
         variant === "soft" && "bg-white/[0.06] text-fg hover:bg-white/[0.1] border border-white/[0.06]",
         variant === "ghost" && "text-fg-2 hover:text-fg hover:bg-white/[0.06]",
         variant === "danger" && "bg-bad/10 text-bad hover:bg-bad/20 border border-bad/20",
@@ -38,9 +38,40 @@ export function Button({
   );
 }
 
+/** Знак Payout: цвета берёт из темы. */
+export function AppMark({ size = 32, className }: { size?: number; className?: string }) {
+  return (
+    <div
+      className={cn("grid shrink-0 place-items-center bg-gradient-to-br from-accent to-accent-2 shadow-glow", className)}
+      style={{ width: size, height: size, borderRadius: size * 0.3 }}
+    >
+      <svg width={size / 2} height={size / 2} viewBox="0 0 32 32" fill="none">
+        <path d="M9 24V8h8a5 5 0 0 1 0 10H9" stroke="var(--color-on-accent)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+/** Эмблема организации; без неё — короткое название на плашке. */
+export function OrgMark({ short, emblem, size = 28, className }: { short: string; emblem?: string; size?: number; className?: string }) {
+  if (emblem)
+    return <img src={emblem} alt={short} className={cn("shrink-0 object-contain drop-shadow-[0_4px_12px_rgb(0_0_0/0.45)]", className)} style={{ width: size, height: size }} />;
+  return (
+    <div
+      className={cn("grid shrink-0 place-items-center rounded-lg bg-white/[0.06] font-bold tracking-wide ring-1 ring-white/[0.06]", className)}
+      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.32) }}
+    >
+      {short.slice(0, 4)}
+    </div>
+  );
+}
+
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("glass rounded-2xl", className)}>{children}</div>;
 }
+
+/** Цвет с прозрачностью; работает и с hex, и с var(--color-…). */
+export const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 export function Badge({ color, children, className }: { color?: string; children: ReactNode; className?: string }) {
   return (
@@ -48,7 +79,7 @@ export function Badge({ color, children, className }: { color?: string; children
       className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium", className)}
       style={
         color
-          ? { background: color + "1f", color, boxShadow: `inset 0 0 0 1px ${color}33` }
+          ? { background: mix(color, 12), color, boxShadow: `inset 0 0 0 1px ${mix(color, 20)}` }
           : { background: "rgb(255 255 255 / 0.06)", color: "var(--color-fg-2)" }
       }
     >
@@ -157,7 +188,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 export function Avatar({ name, color, size = 28 }: { name: string; color?: string; size?: number }) {
-  const c = color ?? "#8b6cff";
+  const c = color ?? "var(--color-accent)";
   return (
     <span
       className="inline-flex items-center justify-center rounded-full font-semibold shrink-0"
@@ -165,9 +196,9 @@ export function Avatar({ name, color, size = 28 }: { name: string; color?: strin
         width: size,
         height: size,
         fontSize: size * 0.38,
-        background: `linear-gradient(135deg, ${c}55, ${c}22)`,
+        background: `linear-gradient(135deg, ${mix(c, 33)}, ${mix(c, 13)})`,
         color: c,
-        boxShadow: `inset 0 0 0 1px ${c}44`,
+        boxShadow: `inset 0 0 0 1px ${mix(c, 27)}`,
       }}
     >
       {initials(name)}

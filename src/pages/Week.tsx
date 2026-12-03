@@ -244,10 +244,10 @@ export function WeekPage() {
             </>
           }
           sub={`${plural(withPoints, "сотрудник", "сотрудника", "сотрудников")} ${showMoney ? "с начислением" : "с баллами"}`}
-          accent="#8b6cff"
+          accent="var(--color-accent)"
         />
         {hasPoints ? (
-          <Stat label="Баллы" icon={<Sigma size={14} />} value={calc.totals.points.toLocaleString("ru-RU")} sub={showMoney ? `цена балла ${money(config.rules.pointPrice, cur)}` : "по вашим отделам"} accent="#22d3ee" />
+          <Stat label="Баллы" icon={<Sigma size={14} />} value={calc.totals.points.toLocaleString("ru-RU")} sub={showMoney ? `цена балла ${money(config.rules.pointPrice, cur)}` : "по вашим отделам"} accent="var(--color-accent-2)" />
         ) : (
           <Stat
             label="Бюджет"
@@ -258,7 +258,7 @@ export function WeekPage() {
                 ? `распределено ${Math.round((calc.totals.gross / config.rules.budget) * 100)}% · остаток ${money(config.rules.budget - calc.totals.gross)}`
                 : "не задан"
             }
-            accent="#22d3ee"
+            accent="var(--color-accent-2)"
           />
         )}
         {showMoney ? (

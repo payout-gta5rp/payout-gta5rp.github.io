@@ -19,11 +19,14 @@ import { PublicWeekPage } from "@/pages/PublicWeek";
 import { SettingsPage } from "@/pages/Settings";
 import { WeekPage } from "@/pages/Week";
 import { useStore } from "@/store";
+import { useThemeSync } from "@/branding";
 
 export function App() {
   const route = useRoute();
   const status = useCloud((s) => s.status);
   const onboarded = useStore((s) => s.onboarded !== false);
+  // Публичная страница сама ставит тему организации, опубликовавшей ссылку
+  useThemeSync(route.name === "p" ? null : undefined);
 
   useEffect(() => {
     void useCloud.getState().init();

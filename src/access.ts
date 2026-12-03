@@ -18,7 +18,7 @@ export interface Access {
   closeWeek: boolean;
   /** Видит страницу участников (приглашения, роли). */
   manageMembers: boolean;
-  /** Видит отчёт губернатору (лидер и админы платформы). */
+  /** Видит отчёт губернатору (руководство и админы платформы). */
   report: boolean;
   /** null — все отделы; иначе только эти. */
   deptScope: string[] | null;
@@ -61,7 +61,7 @@ export function useAccess(): Access {
     editSettings: role === "leader",
     closeWeek: manager,
     manageMembers: manager || !!platform,
-    report: role === "leader" || !!platform,
+    report: manager || !!platform,
     deptScope: role === "head" ? org?.deptIds ?? [] : null,
     readOnly: role === "admin",
   };

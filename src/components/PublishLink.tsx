@@ -7,7 +7,7 @@ import { useCloud } from "@/cloud/session";
 import { Button } from "./ui";
 
 /**
- * Публичная ссылка: итог недели (руководство) или отчёт губернатору (лидер).
+ * Публичная ссылка: итог недели или отчёт губернатору — для руководства (лидер и заместители).
  * Опубликовать, скопировать, обновить (если данные ещё меняются), отозвать. Только в облаке.
  */
 export function PublishLink({
@@ -40,7 +40,8 @@ export function PublishLink({
     void reload();
   }, [reload]);
 
-  const allowed = kind === "report" ? a.role === "leader" || a.platform === "superadmin" : a.role === "leader" || a.role === "deputy";
+  const manager = a.role === "leader" || a.role === "deputy";
+  const allowed = manager || (kind === "report" && a.platform === "superadmin");
   if (!a.cloud || !orgId || !allowed) return null;
   const what = kind === "report" ? "Отчёт" : "Итог";
 

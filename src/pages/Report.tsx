@@ -16,7 +16,7 @@ import { useStore } from "@/store";
 /** Отчёт губернатору за неделю: слева заполнение, справа — готовый лист. */
 export function ReportPage({ week }: { week?: string }) {
   const a = useAccess();
-  const canEdit = !a.cloud || a.role === "leader" || a.platform === "superadmin";
+  const canEdit = !a.cloud || a.role === "leader" || a.role === "deputy" || a.platform === "superadmin";
   const config = useStore((s) => s.config);
   const current = useStore((s) => s.current.start);
   const archive = useStore((s) => s.archive);
@@ -49,7 +49,7 @@ export function ReportPage({ week }: { week?: string }) {
             <ScrollText className="text-accent" /> Отчёт губернатору
           </span>
         }
-        subtitle={<span className="flex flex-wrap items-center gap-2">Еженедельный отчёт организации. Видит только лидер. {status}</span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2">Еженедельный отчёт организации. Видит руководство: лидер и заместители. {status}</span>}
         actions={
           <>
             <Select value={start} onChange={(v) => go({ name: "report", id: v === current ? undefined : v })} options={weeks} className="w-64" />

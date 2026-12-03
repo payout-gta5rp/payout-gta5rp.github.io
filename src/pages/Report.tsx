@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, FileText, Link2, Plus, ScrollText, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, Link2, Plus, ScrollText, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { downloadReportDocx } from "@/export/reportDocx";
 import { PublishLink } from "@/components/PublishLink";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAccess } from "@/access";
 import { useBranding } from "@/branding";
 import { ReportDocument } from "@/components/ReportDocument";
@@ -207,6 +207,64 @@ function Tools({ onUp, onDown, onDelete }: { onUp: () => void; onDown: () => voi
   );
 }
 
+/** Люди в группе начальства: у каждого своё поле. Enter — следующее имя, Backspace в пустом — убрать. Хранится строками через перевод строки. */
+const NL = String.fromCharCode(10);
+
+function NameList({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const names = value === "" ? [""] : value.split(NL);
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const [focus, setFocus] = useState<number | null>(null);
+  useEffect(() => {
+    if (focus == null) return;
+    refs.current[focus]?.focus();
+    setFocus(null);
+  }, [focus]);
+  const save = (list: string[]) => onChange(list.join(NL));
+  const insert = (at: number) => {
+    save([...names.slice(0, at), "", ...names.slice(at)]);
+    setFocus(at);
+  };
+  return (
+    <div className="space-y-1.5 pl-3">
+      {names.map((n, k) => (
+        <div key={k} className="flex items-center gap-1.5">
+          <Input
+            ref={(el) => {
+              refs.current[k] = el;
+            }}
+            value={n}
+            placeholder="Имя Фамилия"
+            className="h-8 flex-1 text-[13px]"
+            onChange={(e) => save(names.map((x, j) => (j === k ? e.target.value : x)))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                insert(k + 1);
+              } else if (e.key === "Backspace" && n === "" && names.length > 1) {
+                e.preventDefault();
+                save(names.filter((_, j) => j !== k));
+                setFocus(Math.max(0, k - 1));
+              }
+            }}
+          />
+          <button
+            type="button"
+            title="Убрать"
+            disabled={names.length === 1 && n === ""}
+            onClick={() => save(names.length === 1 ? [""] : names.filter((_, j) => j !== k))}
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad disabled:opacity-0"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => insert(names.length)} className="flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs text-muted hover:bg-white/[0.05] hover:text-fg">
+        <Plus size={13} /> Ещё человек
+      </button>
+    </div>
+  );
+}
+
 /** Структура отчёта: меняется редко и переносится на следующие недели. */
 function Structure({ r, update, deptAuto }: { r: ReportData; update: Update; deptAuto: string }) {
   const set = (patch: Partial<ReportData>) => update((x) => ({ ...x, ...patch }));
@@ -241,7 +299,7 @@ function Structure({ r, update, deptAuto }: { r: ReportData; update: Update; dep
 
       <Section
         title="Начальство организации"
-        text="Каждое имя — с новой строки."
+        text="Группа — это должность (Шериф, Заместители Шерифа) и люди на ней."
         action={
           <Button type="button" size="sm" onClick={() => set({ leadership: [...r.leadership, newLeader()] })}>
             <Plus size={14} /> Группа
@@ -250,20 +308,15 @@ function Structure({ r, update, deptAuto }: { r: ReportData; update: Update; dep
       >
         <div className="space-y-3">
           {r.leadership.map((l, i) => (
-            <div key={l.id} className="flex gap-2">
-              <div className="grid flex-1 gap-2">
+            <div key={l.id} className="flex gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+              <div className="min-w-0 flex-1 space-y-2">
                 <Input
                   value={l.title}
-                  placeholder="Шериф"
+                  placeholder="Должность, например: Заместители Шерифа"
+                  className="font-semibold"
                   onChange={(e) => set({ leadership: r.leadership.map((x) => (x.id === l.id ? { ...x, title: e.target.value } : x)) })}
                 />
-                <textarea
-                  value={l.names}
-                  rows={Math.max(1, l.names.split("\n").length)}
-                  placeholder="Aori McLaren"
-                  onChange={(e) => set({ leadership: r.leadership.map((x) => (x.id === l.id ? { ...x, names: e.target.value } : x)) })}
-                  className="min-h-9 resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-sm text-fg outline-none placeholder:text-faint focus:border-accent/60 focus:ring-4 focus:ring-accent/15"
-                />
+                <NameList value={l.names} onChange={(names) => set({ leadership: r.leadership.map((x) => (x.id === l.id ? { ...x, names } : x)) })} />
               </div>
               <Tools
                 onUp={() => set({ leadership: move(r.leadership, i, -1) })}

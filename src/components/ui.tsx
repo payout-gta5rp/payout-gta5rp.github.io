@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { cn, initials } from "@/lib/format";
 
 /** Если в className задана ширина (w-*, flex-1, min-w-*) — не ставим w-full, чтобы не перебить её. */
@@ -97,7 +97,7 @@ export function Dot({ color, className }: { color: string; className?: string })
   );
 }
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return (
     <input
       {...rest}

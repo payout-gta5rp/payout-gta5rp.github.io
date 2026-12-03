@@ -110,3 +110,12 @@ export function missing(r: ReportData): string[] {
 
 /** Только http(s)-ссылки становятся кликабельными. */
 export const safeUrl = (u: string) => (/^https?:\/\//i.test(u.trim()) ? u.trim() : null);
+
+/** Снимок отчёта для публичной ссылки: только сам документ. */
+export interface PublicReport {
+  report: ReportData;
+  start: string;
+  short: string;
+  orgName: string;
+  departments: string;
+}

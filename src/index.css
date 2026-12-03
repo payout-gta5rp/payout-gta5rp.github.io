@@ -123,3 +123,9 @@ input[type="number"] {
 .cell-flash {
   animation: pulse-ring 0.6s ease-out;
 }
+
+/* Печать отчёта по публичной ссылке: только лист, на белом */
+@media print {
+  @page { margin: 12mm; }
+  html, body, #root { background: #fff !important; height: auto; }
+}

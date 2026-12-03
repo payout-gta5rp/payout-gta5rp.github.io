@@ -1,13 +1,14 @@
 import { ArrowDown, ArrowUp, FileText, Link2, Plus, ScrollText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { downloadReportDocx } from "@/export/reportDocx";
+import { PublishLink } from "@/components/PublishLink";
 import { useMemo, useState, type ReactNode } from "react";
 import { useAccess } from "@/access";
 import { useBranding } from "@/branding";
 import { ReportDocument } from "@/components/ReportDocument";
 import { Badge, Button, Card, Field, Input, PageHeader, Segmented, Select } from "@/components/ui";
 import { cn, period } from "@/lib/format";
-import { lineParts, missing, newLeader, newLine, PLACEHOLDER, reportDepartments, type ReportData, type ReportLine } from "@/lib/report";
+import { lineParts, missing, newLeader, newLine, PLACEHOLDER, reportDepartments, type PublicReport, type ReportData, type ReportLine } from "@/lib/report";
 import { useWeekReport } from "@/lib/reportStore";
 import { go } from "@/lib/router";
 import { useStore } from "@/store";
@@ -52,6 +53,14 @@ export function ReportPage({ week }: { week?: string }) {
         actions={
           <>
             <Select value={start} onChange={(v) => go({ name: "report", id: v === current ? undefined : v })} options={weeks} className="w-64" />
+            {r && (
+              <PublishLink
+                kind="report"
+                start={start}
+                closed={false}
+                build={(): PublicReport => ({ report: r, start, short: config.short, orgName: config.name, departments: reportDepartments(r, config) })}
+              />
+            )}
             {r && (
               <Button
                 variant="primary"

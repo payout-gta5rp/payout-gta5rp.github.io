@@ -1,4 +1,4 @@
-import { Check, ClipboardCopy, FileSpreadsheet, Link2Off, X } from "lucide-react";
+import { Check, ClipboardCopy, FileSpreadsheet, FileText, Link2Off, Printer, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -7,12 +7,15 @@ import { cloudEnabled } from "@/cloud/client";
 import { AppMark, Badge, Button, Card, Dot, OrgMark, Stat } from "@/components/ui";
 import { cn, dmy, money, period } from "@/lib/format";
 import { applyTheme, type Branding } from "@/branding";
+import { ReportDocument } from "@/components/ReportDocument";
+import { downloadReportDocx } from "@/export/reportDocx";
+import { reportPeriod, type PublicReport } from "@/lib/report";
 import { payloadToTsv, payloadToXlsx, type PublicPayload } from "@/lib/publicWeek";
 
 /** Страница по публичной ссылке: только опубликованная таблица, вход не нужен. */
 export function PublicWeekPage({ token }: { token: string }) {
   const [state, setState] = useState<"loading" | "missing" | "ready">("loading");
-  const [data, setData] = useState<{ payload: PublicPayload; updatedAt: string; branding: Branding } | null>(null);
+  const [data, setData] = useState<{ payload: PublicPayload; updatedAt: string; branding: Branding; kind: "week" | "report" } | null>(null);
 
   useEffect(() => {
     if (!cloudEnabled) return setState("missing");
@@ -22,7 +25,7 @@ export function PublicWeekPage({ token }: { token: string }) {
         if (!r) return setState("missing");
         const branding = r.branding ?? {};
         applyTheme(branding.theme);
-        setData({ payload: r.payload as PublicPayload, updatedAt: r.updatedAt, branding });
+        setData({ payload: r.payload as PublicPayload, updatedAt: r.updatedAt, branding, kind: r.kind ?? "week" });
         setState("ready");
       })
       .catch(() => setState("missing"));
@@ -31,7 +34,7 @@ export function PublicWeekPage({ token }: { token: string }) {
   if (state === "loading")
     return (
       <Shell>
-        <div className="py-24 text-center text-sm text-muted">Загружаю итог…</div>
+        <div className="py-24 text-center text-sm text-muted">Загружаю…</div>
       </Shell>
     );
   if (state === "missing" || !data)
@@ -44,6 +47,8 @@ export function PublicWeekPage({ token }: { token: string }) {
         </Card>
       </Shell>
     );
+
+  if (data.kind === "report") return <PublicReportView p={data.payload as unknown as PublicReport} emblem={data.branding.emblem} updatedAt={data.updatedAt} />;
 
   const p = data.payload;
   const t = p.totals;
@@ -123,6 +128,45 @@ export function PublicWeekPage({ token }: { token: string }) {
   );
 }
 
+/** Отчёт губернатору по публичной ссылке: лист документа, печать в PDF и .docx. */
+function PublicReportView({ p, emblem, updatedAt }: { p: PublicReport; emblem?: string; updatedAt: string }) {
+  return (
+    <Shell>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
+          <div>
+            <div className="text-sm text-muted">
+              {p.orgName} · обновлено {new Date(updatedAt).toLocaleString("ru-RU")}
+            </div>
+            <h1 className="mt-1 text-[28px] font-semibold tracking-tight">
+              Отчёт {p.short} · <span className="text-gradient">{reportPeriod(p.start)}</span>
+            </h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => window.print()}>
+              <Printer size={16} /> Печать / PDF
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() =>
+                toast.promise(downloadReportDocx({ report: p.report, start: p.start, short: p.short, departments: p.departments, emblem }), {
+                  loading: "Готовлю документ…",
+                  success: "Отчёт .docx скачан",
+                  error: (e) => (e as Error).message,
+                })
+              }
+            >
+              <FileText size={16} /> Скачать .docx
+            </Button>
+          </div>
+        </div>
+        <ReportDocument report={p.report} start={p.start} short={p.short} departments={p.departments} emblem={emblem} />
+        <p className="mt-4 text-center text-xs text-faint print:hidden">Только просмотр · сформировано в Payout</p>
+      </motion.div>
+    </Shell>
+  );
+}
+
 function GroupRows({ name, color, rows, showPoints }: { name: string; color: string; rows: PublicPayload["rows"]; showPoints: boolean }) {
   return (
     <>
@@ -158,9 +202,9 @@ function GroupRows({ name, color, rows, showPoints }: { name: string; color: str
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-full">
-      <div className="aurora" />
-      <div className="relative mx-auto max-w-[1100px] px-4 py-8 md:px-8">
-        <a href="#/" className="mb-8 flex items-center gap-2.5">
+      <div className="aurora print:hidden" />
+      <div className="relative mx-auto max-w-[1100px] px-4 py-8 md:px-8 print:p-0">
+        <a href="#/" className="mb-8 flex items-center gap-2.5 print:hidden">
           <AppMark size={32} />
           <span className="text-[15px] font-semibold tracking-tight">Payout</span>
         </a>

@@ -2,16 +2,26 @@ import { Globe, Link2, Link2Off, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAccess } from "@/access";
-import { loadPublicLink, publicLink, rpc } from "@/cloud/api";
+import { loadPublicLink, publicLink, rpc, type LinkKind } from "@/cloud/api";
 import { useCloud } from "@/cloud/session";
-import type { PublicPayload } from "@/lib/publicWeek";
 import { Button } from "./ui";
 
 /**
- * Публичная ссылка на итог недели: опубликовать, скопировать, обновить (для текущей недели), отозвать.
- * Только в облачном режиме и только для руководства.
+ * Публичная ссылка: итог недели (руководство) или отчёт губернатору (лидер).
+ * Опубликовать, скопировать, обновить (если данные ещё меняются), отозвать. Только в облаке.
  */
-export function PublishLink({ start, closed, build }: { start: string; closed: boolean; build: () => PublicPayload }) {
+export function PublishLink({
+  start,
+  closed,
+  build,
+  kind = "week",
+}: {
+  start: string;
+  /** Данные больше не меняются — кнопка «Обновить» не нужна. */
+  closed: boolean;
+  build: () => unknown;
+  kind?: LinkKind;
+}) {
   const a = useAccess();
   const orgId = useCloud((s) => s.orgId);
   const [link, setLink] = useState<{ token: string; updated_at: string } | null>(null);
@@ -20,17 +30,19 @@ export function PublishLink({ start, closed, build }: { start: string; closed: b
   const reload = useCallback(async () => {
     if (!orgId) return;
     try {
-      const l = await loadPublicLink(orgId, start);
+      const l = await loadPublicLink(orgId, start, kind);
       setLink(l && !l.revoked_at ? l : null);
     } catch {
       setLink(null);
     }
-  }, [orgId, start]);
+  }, [orgId, start, kind]);
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  if (!a.cloud || !orgId || (a.role !== "leader" && a.role !== "deputy")) return null;
+  const allowed = kind === "report" ? a.role === "leader" || a.platform === "superadmin" : a.role === "leader" || a.role === "deputy";
+  if (!a.cloud || !orgId || !allowed) return null;
+  const what = kind === "report" ? "Отчёт" : "Итог";
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -47,9 +59,9 @@ export function PublishLink({ start, closed, build }: { start: string; closed: b
 
   const publish = () =>
     run(async () => {
-      const token = await rpc.publishWeek(orgId, start, build());
+      const token = await rpc.publishWeek(orgId, start, build(), kind);
       await navigator.clipboard?.writeText(publicLink(token)).catch(() => {});
-    }, link ? "Итог обновлён" : "Ссылка опубликована и скопирована");
+    }, link ? `${what} обновлён по той же ссылке` : "Ссылка опубликована и скопирована");
 
   if (!link)
     return (
@@ -65,7 +77,7 @@ export function PublishLink({ start, closed, build }: { start: string; closed: b
         variant="ghost"
         onClick={() => {
           void navigator.clipboard?.writeText(publicLink(link.token));
-          toast.success("Ссылка скопирована", { description: closed ? "Итог закрытой недели" : `Данные на ${new Date(link.updated_at).toLocaleString("ru-RU")}` });
+          toast.success("Ссылка скопирована", { description: closed ? `${what} закрытой недели` : `Данные на ${new Date(link.updated_at).toLocaleString("ru-RU")}` });
         }}
       >
         <Link2 size={15} className="text-good" /> Скопировать ссылку
@@ -75,7 +87,7 @@ export function PublishLink({ start, closed, build }: { start: string; closed: b
           <RefreshCw size={14} /> Обновить
         </Button>
       )}
-      <Button size="sm" variant="ghost" disabled={busy} title="Ссылка перестанет открываться" onClick={() => void run(() => rpc.revokeLink(orgId, start), "Ссылка отозвана")}>
+      <Button size="sm" variant="ghost" disabled={busy} title="Ссылка перестанет открываться" onClick={() => void run(() => rpc.revokeLink(orgId, start, kind), "Ссылка отозвана")}>
         <Link2Off size={14} />
       </Button>
     </div>

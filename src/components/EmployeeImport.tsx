@@ -1,8 +1,10 @@
-import { AlertTriangle, CheckCircle2, ClipboardPaste, PlusCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, ClipboardPaste, FileSpreadsheet, PlusCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { Department, Employee, OrgConfig, Position } from "@/engine/types";
 import { cn } from "@/lib/format";
 import { findByName, parseEmployees, type Field } from "@/lib/importParse";
+import { xlsxToTsv } from "@/lib/importXlsx";
 import { uid } from "@/store";
 import { Badge, Select } from "./ui";
 
@@ -39,6 +41,27 @@ export function EmployeeImport({
   const [create, setCreate] = useState(true);
   const [defDept, setDefDept] = useState(config.departments[0]?.id ?? "");
   const [defPos, setDefPos] = useState(config.positions[config.positions.length - 1]?.id ?? "");
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  /** Файл → текст в поле вставки: .xlsx читаем через ExcelJS, .csv/.txt как есть. */
+  const importFile = async (file: File) => {
+    try {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".xlsx")) {
+        const tsv = await xlsxToTsv(await file.arrayBuffer());
+        if (!tsv) return toast.error("В файле нет данных");
+        setText(tsv);
+        setOverride(null);
+      } else if (name.endsWith(".csv") || name.endsWith(".txt")) {
+        setText(await file.text());
+        setOverride(null);
+      } else {
+        toast.error("Нужен файл .xlsx (в WPS: Файл → Сохранить как → .xlsx)");
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
 
   const parsed = useMemo(() => parseEmployees(text, override ?? undefined), [text, override]);
 
@@ -107,11 +130,39 @@ export function EmployeeImport({
             setText(e.target.value);
             setOverride(null);
           }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const f = e.dataTransfer.files[0];
+            if (f) void importFile(f);
+          }}
           rows={text ? 5 : 7}
-          placeholder={"Скопируйте строки из WPS, Excel или Google Таблиц и вставьте сюда (Ctrl+V).\nМожно с заголовком: Имя · Паспорт · Отдел · Должность — колонки определятся сами."}
+          placeholder={"Скопируйте строки из WPS, Excel или Google Таблиц и вставьте сюда (Ctrl+V).\nИли выберите / перетащите файл .xlsx (можно .csv) — колонки определятся сами."}
           className="w-full resize-y rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4 font-mono text-[12.5px] text-fg outline-none placeholder:font-sans placeholder:text-[13px] placeholder:text-faint focus:border-accent/60 focus:ring-4 focus:ring-accent/15"
         />
         {!text && <ClipboardPaste size={22} className="pointer-events-none absolute right-4 top-4 text-faint" />}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".xlsx"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void importFile(f);
+            e.target.value = "";
+          }}
+        />
+        <button
+          onClick={() => fileInput.current?.click()}
+          className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[13px] text-fg-2 transition hover:text-fg"
+        >
+          <FileSpreadsheet size={16} />
+          Выбрать файл .xlsx
+        </button>
+        <span className="text-xs text-muted">или перетащите файл на поле</span>
       </div>
 
       {parsed.rows.length > 0 && (

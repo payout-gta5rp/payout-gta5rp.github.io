@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Building2, Download, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import { SCHEMA_VERSION, migrateWorkspace } from "@/data/migrate";
+import { nextActionCode } from "@/lib/actionCode";
 import { useUi } from "@/uiStore";
 import { useAccess } from "@/access";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -490,9 +491,7 @@ function Actions() {
       // вставляем в конец своего блока, чтобы столбцы шли подряд
       let at = -1;
       x.actions.forEach((a, i) => a.group === group && (at = i));
-      const prefix = group.split(/[\s/]/)[0].toUpperCase().slice(0, 4) || "ACT";
-      const n = x.actions.filter((a) => a.group === group).length + 1;
-      const act = { id: uid(), code: `${prefix}-${String(n).padStart(2, "0")}`, group, short: "Новое", name: "Новое действие", points: 1 };
+      const act = { id: uid(), code: nextActionCode(x, group), group, short: "Новое", name: "Новое действие", points: 1 };
       x.actions.splice(at + 1 || x.actions.length, 0, act);
     });
 

@@ -1,11 +1,11 @@
-import { Check, ClipboardCopy, FileSpreadsheet, FileText, Link2Off, Printer, X } from "lucide-react";
+import { ClipboardCopy, FileSpreadsheet, FileText, Link2Off, Printer } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { rpc } from "@/cloud/api";
 import { cloudEnabled } from "@/cloud/client";
 import { AppMark, Badge, Button, Card, Dot, OrgMark, Stat } from "@/components/ui";
-import { cn, dmy, money, period } from "@/lib/format";
+import { dmy, money, period } from "@/lib/format";
 import { applyTheme, type Branding } from "@/branding";
 import { ReportDocument } from "@/components/ReportDocument";
 import { downloadReportDocx } from "@/export/reportDocx";
@@ -96,11 +96,10 @@ export function PublicWeekPage({ token }: { token: string }) {
           </div>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Stat label="Сотрудников" value={t.members} sub={p.showPoints ? `${t.points.toLocaleString("ru-RU")} баллов` : undefined} accent="var(--color-accent)" />
           <Stat label="Начислено" value={money(t.gross)} sub={cur} accent="var(--color-accent-2)" />
           <Stat label="К выдаче" value={money(t.net)} sub={`комиссия ${money(t.commission)}`} accent="#34d399" />
-          <Stat label="Выдано" value={`${t.paidCount} из ${t.members}`} sub={t.unpaidNet ? `не выдано ${money(t.unpaidNet, cur)}` : "всё выдано"} accent="#fbbf24" />
         </div>
 
         <Card className="overflow-x-auto">
@@ -112,7 +111,6 @@ export function PublicWeekPage({ token }: { token: string }) {
                 {p.showPoints && <th className="px-2 py-3 text-right font-medium">Баллы</th>}
                 <th className="px-2 py-3 text-right font-medium">Начислено</th>
                 <th className="px-2 py-3 text-right font-medium">К выдаче</th>
-                <th className="px-4 py-3 font-medium">Статус</th>
               </tr>
             </thead>
             <tbody>
@@ -187,12 +185,6 @@ function GroupRows({ name, color, rows, showPoints }: { name: string; color: str
           {showPoints && <td className="num px-2 text-right font-mono text-fg-2">{r.points}</td>}
           <td className="num px-2 text-right font-mono">{money(r.gross)}</td>
           <td className="num px-2 text-right font-mono font-semibold">{money(r.net)}</td>
-          <td className="px-4">
-            <span className={cn("inline-flex items-center gap-1.5 text-[13px]", r.paid ? "text-good" : "text-bad")}>
-              {r.paid ? <Check size={14} /> : <X size={14} />}
-              {r.paid ? `Выдано${r.paidAt ? " " + dmy(r.paidAt) : ""}` : "Не выдано"}
-            </span>
-          </td>
         </tr>
       ))}
     </>

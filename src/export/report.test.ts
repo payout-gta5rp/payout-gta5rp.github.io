@@ -32,6 +32,10 @@ describe("отчёт .xlsx", () => {
     expect(g.formula).toMatch(/^SUM\(G9:G\d+\)$/);
     expect(g.result).toBe(1486600);
     expect((sum.getCell(totalRow, 10).value as { result: number }).result).toBe(1443340);
+    // в отчёте нет статусов выдачи
+    const texts: string[] = [];
+    sum.eachRow((row) => row.eachCell((c) => texts.push(String(c.value))));
+    expect(texts.some((t) => /выдано/i.test(t))).toBe(false);
 
     const det = wb.getWorksheet("Детализация")!;
     const firstGross = det.getRow(5).values as unknown[];
@@ -68,7 +72,7 @@ describe("отчёт .xlsx", () => {
       if (r.getCell(4).value === name) {
         found = true;
         expect(r.getCell(6).value).toBe(6);
-        expect(String(r.getCell(13).value)).toContain("фикс. ставка");
+        expect(String(r.getCell(11).value)).toContain("фикс. ставка");
       }
     });
     expect(found).toBe(true);

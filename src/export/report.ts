@@ -210,18 +210,16 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     { h: "Способ", w: 13 },
     { h: "Комиссия", w: 12 },
     { h: "К выдаче", w: 14 },
-    { h: "Статус", w: 12 },
-    { h: "Дата выдачи", w: 13 },
     { h: "Примечание", w: 30 },
   ];
   ws.columns = COLS.map((c) => ({ width: c.w }));
-  ws.mergeCells("A1:M1");
+  ws.mergeCells("A1:K1");
   ws.getCell("A1").value = `${cfg.short} // ВЕДОМОСТЬ НА ВЫПЛАТУ${draft ? " (черновик)" : ""}`;
   ws.getCell("A1").font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
   ws.getCell("A1").fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK } };
   ws.getCell("A1").alignment = { vertical: "middle", indent: 1 };
   ws.getRow(1).height = 30;
-  ws.mergeCells("A2:M2");
+  ws.mergeCells("A2:K2");
   ws.getCell("A2").value = `${cfg.name} · период ${periodText} · сформировано ${new Date().toLocaleString("ru-RU")} в Payout`;
   ws.getCell("A2").font = { italic: true, color: { argb: "FF6B7280" } };
   ws.getCell("A2").alignment = { indent: 1 };
@@ -246,7 +244,7 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
   const dataRows: number[] = [];
   for (const g of ordered) {
     if (!g.lines.length) continue;
-    ws.mergeCells(row, 1, row, 13);
+    ws.mergeCells(row, 1, row, 11);
     const band = ws.getCell(row, 1);
     band.value = `${g.dept.name}  ·  ${g.lines.length} чел.`;
     band.font = { bold: true, color: { argb: argb(g.dept.color) } };
@@ -269,8 +267,6 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
         method?.name ?? "",
         l.commission,
         { formula: `G${row}-I${row}`, result: l.net },
-        l.paid ? "Выдано" : "Не выдано",
-        e?.paidAt && l.paid ? dmy(e.paidAt) : "",
         [
           g.dept.mode === "fixed" ? "фикс. ставка" : "",
           e?.note,
@@ -284,14 +280,11 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
         const c = ws.getCell(row, i + 1);
         c.value = v as ExcelTypes.CellValue;
         thin(c);
-        c.alignment = { vertical: "middle", horizontal: i === 3 || i === 2 || i === 12 ? "left" : "center" };
+        c.alignment = { vertical: "middle", horizontal: i === 3 || i === 2 || i === 10 ? "left" : "center" };
         if ([6, 8, 9].includes(i)) c.numFmt = MONEY;
       });
       ws.getCell(row, 5).numFmt = "@";
       ws.getCell(row, 10).font = { bold: true };
-      const st = ws.getCell(row, 11);
-      st.font = { bold: true, color: { argb: l.paid ? "FF1E7B4C" : "FFB4232C" } };
-      st.fill = { type: "pattern", pattern: "solid", fgColor: { argb: l.paid ? "FFDCF5E8" : "FFFDE2E4" } };
       dataRows.push(row);
       row++;
     }
@@ -312,7 +305,7 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     ws.getCell(total, ci).value = { formula: `SUM(${letter}${firstRow}:${letter}${last})`, result };
     ws.getCell(total, ci).numFmt = MONEY;
   }
-  for (let ci = 1; ci <= 13; ci++) {
+  for (let ci = 1; ci <= 11; ci++) {
     const c = ws.getCell(total, ci);
     c.font = { bold: true, color: { argb: "FFFFFFFF" } };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: DARK } };
@@ -328,12 +321,10 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     ["Начислено", { formula: `SUM(${rng("G")})`, result: calc.totals.gross }, MONEY],
     ["Комиссия", { formula: `SUM(${rng("I")})`, result: calc.totals.commission }, MONEY],
     ["К выдаче", { formula: `SUM(${rng("J")})`, result: calc.totals.net }, MONEY],
-    ["Выдано", { formula: `SUMIF(${rng("K")},"Выдано",${rng("J")})`, result: calc.totals.paidNet }, MONEY],
-    ["Не выдано", { formula: `SUMIF(${rng("K")},"Не выдано",${rng("J")})`, result: calc.totals.unpaidNet }, MONEY],
   ];
-  // 7 плашек на 13 колонок: A:B, C, D:F, G:H, I, J:K, L:M
-  const kpiCols = [1, 3, 4, 7, 9, 10, 12];
-  const kpiSpans = [2, 1, 3, 2, 1, 2, 2];
+  // 5 плашек на 11 колонок: A:C, D, E:F, G:H, I:K
+  const kpiCols = [1, 4, 5, 7, 9];
+  const kpiSpans = [3, 1, 2, 2, 3];
   kpis.forEach(([label, f, fmtStr], i) => {
     const col = kpiCols[i];
     const span = kpiSpans[i];
@@ -348,11 +339,11 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     const vc = ws.getCell(kpiRow + 1, col);
     vc.value = f;
     if (fmtStr) vc.numFmt = fmtStr;
-    vc.font = { size: 14, bold: true, color: { argb: i === 6 && calc.totals.unpaidNet > 0 ? "FFB4232C" : "FF141A2B" } };
+    vc.font = { size: 14, bold: true, color: { argb: "FF141A2B" } };
     vc.alignment = { horizontal: "center" };
   });
   ws.getRow(kpiRow + 1).height = 22;
-  ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: Math.max(8, last), column: 13 } };
+  ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: Math.max(8, last), column: 11 } };
 
   // ───────────── Детализация ─────────────
   if (ds) {

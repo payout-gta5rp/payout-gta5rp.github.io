@@ -14,8 +14,6 @@ export interface PublicRow {
   gross: number;
   commission: number;
   net: number;
-  paid: boolean;
-  paidAt?: string;
 }
 
 export interface PublicPayload {
@@ -29,7 +27,7 @@ export interface PublicPayload {
   showPoints: boolean;
   depts: { id: string; name: string; color: string }[];
   rows: PublicRow[];
-  totals: { members: number; points: number; gross: number; commission: number; net: number; paidNet: number; unpaidNet: number; paidCount: number };
+  totals: { members: number; points: number; gross: number; commission: number; net: number };
 }
 
 export function buildPublicPayload(config: OrgConfig, members: Member[], entries: Record<string, Entry>, start: string, closed: boolean): PublicPayload {
@@ -69,8 +67,6 @@ export function buildPublicPayload(config: OrgConfig, members: Member[], entries
         gross: l.gross,
         commission: l.commission,
         net: l.net,
-        paid: l.paid,
-        paidAt: l.paid ? entries[l.employeeId]?.paidAt : undefined,
       };
     }),
     totals: {
@@ -79,14 +75,11 @@ export function buildPublicPayload(config: OrgConfig, members: Member[], entries
       gross: calc.totals.gross,
       commission: calc.totals.commission,
       net: calc.totals.net,
-      paidNet: calc.totals.paidNet,
-      unpaidNet: calc.totals.unpaidNet,
-      paidCount: calc.totals.paidCount,
     },
   };
 }
 
-const HEAD = ["Отдел", "Должность", "Сотрудник", "Паспорт", "Баллы", "Начислено", "Комиссия", "К выдаче", "Статус"];
+const HEAD = ["Отдел", "Должность", "Сотрудник", "Паспорт", "Баллы", "Начислено", "Комиссия", "К выдаче"];
 
 function deptName(p: PublicPayload, id: string) {
   return p.depts.find((d) => d.id === id)?.name ?? id;
@@ -96,7 +89,7 @@ function deptName(p: PublicPayload, id: string) {
 export function payloadToTsv(p: PublicPayload): string {
   const head = p.showPoints ? HEAD : HEAD.filter((h) => h !== "Баллы");
   const lines = p.rows.map((r) => {
-    const cells = [deptName(p, r.dept), r.position, r.name, r.passport, r.points, r.gross, r.commission, r.net, r.paid ? "Выдано" : "Не выдано"];
+    const cells = [deptName(p, r.dept), r.position, r.name, r.passport, r.points, r.gross, r.commission, r.net];
     if (!p.showPoints) cells.splice(4, 1);
     return cells.join("\t");
   });
@@ -109,7 +102,7 @@ export async function payloadToXlsx(p: PublicPayload): Promise<Blob> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Итог", { views: [{ state: "frozen", ySplit: 3, showGridLines: false }] });
   const head = p.showPoints ? HEAD : HEAD.filter((h) => h !== "Баллы");
-  const widths = p.showPoints ? [14, 28, 26, 12, 9, 14, 12, 14, 12] : [14, 28, 26, 12, 14, 12, 14, 12];
+  const widths = p.showPoints ? [14, 28, 26, 12, 9, 14, 12, 14] : [14, 28, 26, 12, 14, 12, 14];
   ws.columns = widths.map((w) => ({ width: w }));
   ws.mergeCells(1, 1, 1, head.length);
   const end = new Date(Date.parse(p.start) + 6 * 864e5).toISOString().slice(0, 10);
@@ -128,7 +121,7 @@ export async function payloadToXlsx(p: PublicPayload): Promise<Blob> {
     c.alignment = { horizontal: "center" };
   });
   p.rows.forEach((r, i) => {
-    const cells: (string | number)[] = [deptName(p, r.dept), r.position, r.name, r.passport, r.points, r.gross, r.commission, r.net, r.paid ? "Выдано" : "Не выдано"];
+    const cells: (string | number)[] = [deptName(p, r.dept), r.position, r.name, r.passport, r.points, r.gross, r.commission, r.net];
     if (!p.showPoints) cells.splice(4, 1);
     const row = ws.getRow(4 + i);
     cells.forEach((v, j) => {

@@ -32,6 +32,8 @@ export function WeekPage() {
   const [drawer, setDrawer] = useState<string | null>(null);
   const [sel, setSel] = useState<{ row: string; col: ColKey } | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
+  /** Что сейчас набрано в открытой ячейке: сохраняется, куда бы ни ушёл курсор. */
+  const draft = useRef<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
 
   // ── Строки ──
@@ -102,6 +104,13 @@ export function WeekPage() {
     if (col === SHARE) st.setShare(empId, n || undefined);
     else if (col === MANUAL) st.setManual(empId, n || undefined);
     else st.setCount(empId, col, n);
+  };
+
+  /** Сохранить набранное в открытой ячейке (клик по другой ячейке не вызывает blur). */
+  const saveDraft = () => {
+    const emp = sel && rows.find((r) => r.id === sel.row);
+    if (sel && emp && draft.current != null && draft.current !== String(valueOf(emp, sel.col) || "")) commit(sel.row, sel.col, draft.current);
+    draft.current = null;
   };
 
   // ── Навигация ──
@@ -316,7 +325,7 @@ export function WeekPage() {
         <Card className="mb-3 flex flex-wrap gap-x-6 gap-y-2 px-4 py-3 text-xs text-fg-2">
           <span><Kbd>←↑→↓</Kbd> перемещение</span>
           <span><Kbd>0–9</Kbd> ввод числа</span>
-          <span><Kbd>Enter</Kbd> изменить / сохранить и вниз</span>
+          <span><Kbd>Enter</Kbd> изменить / сохранить и вправо</span>
           <span><Kbd>Tab</Kbd> вправо</span>
           <span><Kbd>+</Kbd> <Kbd>Пробел</Kbd> +1</span>
           <span><Kbd>−</Kbd> −1</span>
@@ -339,7 +348,12 @@ export function WeekPage() {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="max-h-[calc(100vh-180px)] overflow-auto" onMouseDown={(e) => e.target === e.currentTarget && setSel(null)}>
+        <div className="max-h-[calc(100vh-180px)] overflow-auto" onMouseDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            saveDraft();
+            setEdit(null);
+            setSel(null);
+          }}>
           <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
             <thead className="sticky top-0 z-20">
               {actions.length > 0 && (
@@ -415,17 +429,21 @@ export function WeekPage() {
                   maxOf={(c) => actionById.get(c)?.maxPerWeek ?? null}
                   onSelect={(row, col) => {
                     if (!canEdit) return;
+                    saveDraft();
                     setSel({ row, col });
                     setEdit(null);
                   }}
                   onEdit={(row, col) => {
                     if (!canEdit) return;
+                    saveDraft();
                     setSel({ row, col });
                     const emp = rows.find((r) => r.id === row)!;
                     setEdit(String(valueOf(emp, col) || ""));
                   }}
+                  onDraft={(v) => (draft.current = v)}
                   onCommit={(raw, dir) => {
                     if (!sel) return;
+                    draft.current = null;
                     commit(sel.row, sel.col, raw);
                     setEdit(null);
                     if (dir === "down") move(1, 0);
@@ -433,7 +451,10 @@ export function WeekPage() {
                     else if (dir === "left") move(0, -1);
                     else if (dir === "up") move(-1, 0);
                   }}
-                  onCancel={() => setEdit(null)}
+                  onCancel={() => {
+                    draft.current = null;
+                    setEdit(null);
+                  }}
                   onOpen={showMoney ? setDrawer : () => {}}
                   onAdd={() => setUi({ employeeForm: { deptId: g.dept.id } })}
                 />
@@ -525,6 +546,7 @@ function DeptBlock(props: {
   onSelect: (row: string, col: ColKey) => void;
   onEdit: (row: string, col: ColKey) => void;
   onCommit: (raw: string, dir: Dir) => void;
+  onDraft: (v: string) => void;
   onCancel: () => void;
   onOpen: (id: string) => void;
   onAdd: () => void;
@@ -622,7 +644,7 @@ function DeptBlock(props: {
                   )}
                 >
                   {isSel && props.edit != null ? (
-                    <CellEditor initial={props.edit} onCommit={props.onCommit} onCancel={props.onCancel} />
+                    <CellEditor initial={props.edit} onDraft={props.onDraft} onCommit={props.onCommit} onCancel={props.onCancel} />
                   ) : (
                     <span
                       className={cn(
@@ -667,9 +689,22 @@ function DeptBlock(props: {
   );
 }
 
-function CellEditor({ initial, onCommit, onCancel }: { initial: string; onCommit: (raw: string, dir: Dir) => void; onCancel: () => void }) {
+function CellEditor({
+  initial,
+  onDraft,
+  onCommit,
+  onCancel,
+}: {
+  initial: string;
+  onDraft: (v: string) => void;
+  onCommit: (raw: string, dir: Dir) => void;
+  onCancel: () => void;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const [v, setV] = useState(initial);
+  useEffect(() => {
+    onDraft(v);
+  }, [v, onDraft]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -686,10 +721,12 @@ function CellEditor({ initial, onCommit, onCancel }: { initial: string; onCommit
       onBlur={() => onCommit(v, "stay")}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === "Enter") (e.preventDefault(), onCommit(v, "down"));
+        if (e.key === "Enter") (e.preventDefault(), onCommit(v, "right"));
         else if (e.key === "Tab") (e.preventDefault(), onCommit(v, e.shiftKey ? "left" : "right"));
         else if (e.key === "ArrowDown") (e.preventDefault(), onCommit(v, "down"));
         else if (e.key === "ArrowUp") (e.preventDefault(), onCommit(v, "up"));
+        else if (e.key === "ArrowRight") (e.preventDefault(), onCommit(v, "right"));
+        else if (e.key === "ArrowLeft") (e.preventDefault(), onCommit(v, "left"));
         else if (e.key === "Escape") (e.preventDefault(), onCancel());
       }}
       className="num absolute inset-1 rounded-lg bg-ink-700 text-center font-mono text-[13px] text-fg outline-none ring-2 ring-accent-2 shadow-[0_0_0_4px_rgb(34_211_238/0.15)]"

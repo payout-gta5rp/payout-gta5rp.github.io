@@ -39,4 +39,38 @@ describe("отчёт .xlsx", () => {
     expect(grossCell.formula).toContain("Тарифы!$B$3");
     expect(grossCell.formula).toContain("MIN(");
   });
+  it("SASPA: люди на ставке есть в детализации — ставка, баллы как показатель, формула «ставка + корректировки»", async () => {
+    const ws = buildWorkspace("saspa");
+    const config = structuredClone(ws.config);
+    config.actions.push({ id: "arr", code: "SA-01", short: "Арест", name: "Арест", group: "Общее", points: 2 });
+    const entries = structuredClone(ws.current.entries);
+    entries["s01"] = { ...(entries["s01"] ?? { adjustments: [], paid: false }), counts: { arr: 3 } };
+    const buf = await buildReport({ id: "t", start: ws.current.start, closedAt: new Date().toISOString(), config, members: ws.employees, entries });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const det = wb.getWorksheet("Детализация")!;
+    const name = ws.employees.find((e) => e.id === "s01")!.name;
+    let row = 0;
+    det.eachRow((r, n) => {
+      if (r.getCell(1).value === name) row = n;
+    });
+    expect(row).toBeGreaterThan(0);
+    const vals = det.getRow(row).values as unknown[];
+    const gross = vals[vals.length - 1] as { formula: string; result: number };
+    expect(gross.result).toBe(250000);
+    expect(gross.formula).toMatch(/^[A-Z]+\d+\+[A-Z]+\d+$/);
+    expect(vals).toContain(250000); // ставка
+    expect((vals[4 + 1] as { result: number }).result).toBe(6); // баллы: 3 × 2
+
+    const sum = wb.getWorksheet("Итог")!;
+    let found = false;
+    sum.eachRow((r) => {
+      if (r.getCell(4).value === name) {
+        found = true;
+        expect(r.getCell(6).value).toBe(6);
+        expect(String(r.getCell(13).value)).toContain("фикс. ставка");
+      }
+    });
+    expect(found).toBe(true);
+  });
 });

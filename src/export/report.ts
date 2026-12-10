@@ -74,7 +74,6 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
 
   const end = new Date(Date.parse(week.start) + 6 * 864e5).toISOString().slice(0, 10);
   const periodText = `${dmy(week.start)} — ${dmy(end)}`;
-  const deptById = new Map(cfg.departments.map((d) => [d.id, d]));
   const posById = new Map(cfg.positions.map((p) => [p.id, p]));
   const methodById = new Map(cfg.methods.map((m) => [m.id, m]));
   const memberById = new Map(week.members.map((m) => [m.id, m]));
@@ -97,10 +96,20 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     properties: { tabColor: { argb: "FF34D399" } },
     views: [{ state: "frozen", ySplit: 8, showGridLines: false }],
   });
-  const pointsDepts = cfg.departments.filter((d) => d.mode === "points");
   const acts = cfg.actions.filter((a) => !a.archived);
+  // В детализацию — все, у кого есть начисление или баллы (у отделов на ставках баллы — показатель работы)
+  const detail = cfg.departments.map((d) => ({
+    dept: d,
+    lines: Object.values(calc.lines)
+      .filter((l) => l.deptId === d.id && (l.gross > 0 || l.points > 0))
+      .sort((a, b) => {
+        const ma = memberById.get(a.employeeId)!;
+        const mb = memberById.get(b.employeeId)!;
+        return (pIdx.get(ma.positionId) ?? 99) - (pIdx.get(mb.positionId) ?? 99) || ma.name.localeCompare(mb.name);
+      }),
+  }));
   const ds =
-    pointsDepts.length && acts.length
+    acts.length && detail.some((g) => g.lines.length)
       ? wb.addWorksheet("Детализация", {
           properties: { tabColor: { argb: "FF22D3EE" } },
           views: [{ state: "frozen", xSplit: 3, ySplit: 4, showGridLines: false }],
@@ -255,14 +264,19 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
         posById.get(m.positionId)?.name ?? "",
         m.name,
         m.passport,
-        deptById.get(m.deptId)?.mode === "points" ? l.points : null,
+        l.points || null,
         l.gross,
         method?.name ?? "",
         l.commission,
         { formula: `G${row}-I${row}`, result: l.net },
         l.paid ? "Выдано" : "Не выдано",
         e?.paidAt && l.paid ? dmy(e.paidAt) : "",
-        [e?.note, ...(e?.adjustments ?? []).map((a) => `${a.amount > 0 ? "+" : ""}${a.amount} ${a.reason}`), l.capped ? "лимит" : ""]
+        [
+          g.dept.mode === "fixed" ? "фикс. ставка" : "",
+          e?.note,
+          ...(e?.adjustments ?? []).map((a) => `${a.amount > 0 ? "+" : ""}${a.amount} ${a.reason}`),
+          l.capped ? "лимит" : "",
+        ]
           .filter(Boolean)
           .join("; "),
       ];
@@ -346,15 +360,16 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     const lastAct = A0 + acts.length - 1;
     const col = (i: number) => ds.getColumn(i).letter;
     const cPoints = lastAct + 1;
-    const cMult = lastAct + 2;
-    const cAdj = lastAct + 3;
-    const cCap = lastAct + 4;
-    const cGross = lastAct + 5;
+    const cRate = lastAct + 2;
+    const cMult = lastAct + 3;
+    const cAdj = lastAct + 4;
+    const cCap = lastAct + 5;
+    const cGross = lastAct + 6;
     ds.getColumn(1).width = 24;
     ds.getColumn(2).width = 12;
     ds.getColumn(3).width = 26;
     for (let i = A0; i <= lastAct; i++) ds.getColumn(i).width = 8.5;
-    [cPoints, cMult, cAdj, cCap, cGross].forEach((c, i) => (ds.getColumn(c).width = [9, 11, 14, 14, 15][i]));
+    [cPoints, cRate, cMult, cAdj, cCap, cGross].forEach((c, i) => (ds.getColumn(c).width = [9, 14, 11, 14, 14, 15][i]));
 
     ds.mergeCells(1, 1, 1, cGross);
     ds.getCell(1, 1).value = `${cfg.short} // ДЕТАЛИЗАЦИЯ БАЛЛОВ ${periodText}`;
@@ -363,7 +378,7 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     ds.getRow(1).height = 26;
     ds.mergeCells(2, 1, 2, cGross);
     ds.getCell(2, 1).value =
-      "Начислено = MIN(Баллы × Цена балла × Множитель / 100 + Корректировки; Лимит). Баллы = Σ(кол-во × баллы действия). Формулы живые — их можно проверить.";
+      "По баллам: Начислено = MIN(Баллы × Цена балла × Множитель / 100 + Корректировки; Лимит). На ставке: Начислено = Ставка + Корректировки, баллы — показатель работы. Баллы = Σ(кол-во × баллы действия). Формулы живые — их можно проверить.";
     ds.getCell(2, 1).font = { italic: true, size: 9, color: { argb: "FF6B7280" } };
 
     // Строка 3 — баллы за единицу, строка 4 — заголовки
@@ -379,7 +394,7 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
       ds.getCell(4, A0 + i).value = a.short;
       ds.getCell(4, A0 + i).note = `${a.code}: ${a.name}`;
     });
-    ["Баллы", "Множ., %", "Корректир.", "Лимит", "Начислено"].forEach((h, i) => (ds.getCell(4, cPoints + i).value = h));
+    ["Баллы", "Ставка", "Множ., %", "Корректир.", "Лимит", "Начислено"].forEach((h, i) => (ds.getCell(4, cPoints + i).value = h));
     for (let c = 1; c <= cGross; c++) {
       const cell = ds.getCell(4, c);
       cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 };
@@ -390,8 +405,8 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
     ds.getRow(4).height = 34;
 
     let rr = 5;
-    for (const g of ordered) {
-      if (g.dept.mode !== "points" || !g.lines.length) continue;
+    for (const g of detail) {
+      if (!g.lines.length) continue;
       for (const l of g.lines) {
         const m = memberById.get(l.employeeId)!;
         const pos = posById.get(m.positionId);
@@ -409,25 +424,36 @@ export async function buildReport(week: ClosedWeek, draft = false): Promise<Arra
         const range = `${col(A0)}${rr}:${col(lastAct)}${rr}`;
         const ptsRange = `$${col(A0)}$3:$${col(lastAct)}$3`;
         ds.getCell(rr, cPoints).value = { formula: `SUMPRODUCT(${range},${ptsRange})`, result: l.points };
-        ds.getCell(rr, cMult).value = pos?.multiplier ?? 100;
         ds.getCell(rr, cAdj).value = l.adjustments || 0;
-        const capVal = pos?.cap ?? cfg.rules.weeklyCap;
-        ds.getCell(rr, cCap).value = capVal ?? "";
         const P = `${col(cPoints)}${rr}`;
+        const R = `${col(cRate)}${rr}`;
         const M = `${col(cMult)}${rr}`;
         const J = `${col(cAdj)}${rr}`;
         const L = `${col(cCap)}${rr}`;
-        const capRef = pos?.cap != null ? L : CAP;
-        // Своя цена балла отдела пишется числом прямо в формулу, общая — ссылкой на «Тарифы»
-        const price = g.dept.pointPrice != null && g.dept.pointPrice >= 0 ? String(g.dept.pointPrice) : PRICE;
-        ds.getCell(rr, cGross).value = {
-          formula:
-            capVal != null
-              ? `MIN(${P}*${price}*${M}/100+${J},${capRef})`
-              : `${P}*${price}*${M}/100+${J}`,
-          result: l.gross,
-        };
-        [cPoints, cMult, cAdj, cCap, cGross].forEach((c) => {
+        if (g.dept.mode === "points") {
+          ds.getCell(rr, cMult).value = pos?.multiplier ?? 100;
+          const capVal = pos?.cap ?? cfg.rules.weeklyCap;
+          ds.getCell(rr, cCap).value = capVal ?? "";
+          const capRef = pos?.cap != null ? L : CAP;
+          // Своя цена балла отдела пишется числом прямо в формулу, общая — ссылкой на «Тарифы»
+          const price = g.dept.pointPrice != null && g.dept.pointPrice >= 0 ? String(g.dept.pointPrice) : PRICE;
+          ds.getCell(rr, cGross).value = {
+            formula: capVal != null ? `MIN(${P}*${price}*${M}/100+${J},${capRef})` : `${P}*${price}*${M}/100+${J}`,
+            result: l.gross,
+          };
+        } else if (g.dept.mode === "fixed") {
+          // Ставка — без множителя и лимита
+          ds.getCell(rr, cRate).value = pos?.fixedRate ?? 0;
+          ds.getCell(rr, cMult).value = "—";
+          ds.getCell(rr, cCap).value = "—";
+          ds.getCell(rr, cGross).value = { formula: `${R}+${J}`, result: l.gross };
+        } else {
+          // Доля бюджета или сумма вручную — итог берётся из расчёта
+          ds.getCell(rr, cMult).value = pos?.multiplier ?? 100;
+          ds.getCell(rr, cGross).value = l.gross;
+          ds.getCell(rr, cGross).note = modeName(g.dept.mode);
+        }
+        [cPoints, cRate, cMult, cAdj, cCap, cGross].forEach((c) => {
           const cell = ds.getCell(rr, c);
           thin(cell);
           cell.alignment = { horizontal: "center" };

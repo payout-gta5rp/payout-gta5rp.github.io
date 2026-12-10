@@ -56,7 +56,7 @@ export function buildPublicPayload(config: OrgConfig, members: Member[], entries
     start,
     closed,
     generatedAt: new Date().toISOString(),
-    showPoints: config.departments.some((d) => d.mode === "points"),
+    showPoints: config.departments.some((d) => d.mode === "points") || lines.some((l) => l.points > 0),
     depts: config.departments.map((d) => ({ id: d.id, name: d.name, color: d.color })),
     rows: lines.map((l) => {
       const m = byId.get(l.employeeId)!;

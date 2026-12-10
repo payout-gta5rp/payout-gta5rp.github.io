@@ -85,8 +85,7 @@ export function WeekPage() {
       if (col === SHARE) return d.mode === "budgetShare";
       if (col === MANUAL) return d.mode === "manual";
       if (d.mode !== "points") return false;
-      const a = actionById.get(col);
-      return !!a && (!a.deptIds?.length || a.deptIds.includes(d.id));
+      return actionById.has(col);
     },
     [deptOf, actionById],
   );

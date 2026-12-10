@@ -478,7 +478,6 @@ function Actions() {
   const c = useStore((s) => s.config);
   const [q, setQ] = useState("");
   const [ask, setAsk] = useState<{ title: string; value: string; ok: (v: string) => void } | null>(null);
-  const pointDepts = c.departments.filter((d) => d.mode === "points");
   const groups = [...new Set(c.actions.map((a) => a.group))];
   const codeCount = new Map<string, number>();
   for (const a of c.actions) codeCount.set(a.code.toLowerCase(), (codeCount.get(a.code.toLowerCase()) ?? 0) + 1);
@@ -574,35 +573,6 @@ function Actions() {
                         onDelete={() => upd((x) => void x.actions.splice(i, 1))}
                       />
                     </div>
-                    {pointDepts.length > 1 && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1 px-1">
-                        <span className="mr-1 text-[11px] text-muted">Доступно:</span>
-                        <Chip
-                          on={!a.deptIds?.length}
-                          onClick={() => upd((x) => void (x.actions[i].deptIds = null))}
-                          label="всем отделам"
-                        />
-                        {pointDepts.map((d) => {
-                          const on = !!a.deptIds?.includes(d.id);
-                          return (
-                            <Chip
-                              key={d.id}
-                              on={on}
-                              color={d.color}
-                              label={d.name}
-                              onClick={() =>
-                                upd((x) => {
-                                  const cur = new Set(x.actions[i].deptIds ?? []);
-                                  if (on) cur.delete(d.id);
-                                  else cur.add(d.id);
-                                  x.actions[i].deptIds = cur.size ? [...cur] : null;
-                                })
-                              }
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
                     {dup && <div className="px-1 pt-1 text-[11px] text-bad">Код повторяется — сделайте его уникальным, чтобы отчёт читался однозначно.</div>}
                   </div>
                 );
@@ -665,21 +635,6 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
       className={cn("relative mx-auto h-5 w-9 cursor-pointer rounded-full transition", on ? "bg-gradient-to-r from-accent to-accent-2" : "bg-white/10")}
     >
       <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
-    </button>
-  );
-}
-
-function Chip({ on, onClick, label, color }: { on: boolean; onClick: () => void; label: string; color?: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "cursor-pointer rounded-full border px-2 py-0.5 text-[11px] transition",
-        on ? "border-transparent text-fg" : "border-white/[0.08] text-muted hover:text-fg-2",
-      )}
-      style={on ? { background: (color ?? "#8b6cff") + "30", boxShadow: `inset 0 0 0 1px ${(color ?? "#8b6cff")}55` } : undefined}
-    >
-      {label}
     </button>
   );
 }

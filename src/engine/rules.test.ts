@@ -156,6 +156,15 @@ describe("Миграция сохранённых данных", () => {
     expect(r.totals.gross).toBe(1486600);
   });
 
+  it("ограничения действий по отделам снимаются в текущих настройках, но не в закрытых неделях", () => {
+    const old = JSON.parse(JSON.stringify(buildWorkspace("lspd")));
+    old.config.actions[0].deptIds = ["pb"];
+    old.archive = [{ id: "w", start: "2026-09-14", closedAt: "2026-09-21", config: structuredClone(old.config), members: [], entries: {} }];
+    const ws = migrateWorkspace(old);
+    expect(ws.config.actions[0].deptIds).toBeUndefined();
+    expect(ws.archive[0].config.actions[0].deptIds).toEqual(["pb"]);
+  });
+
   it("шаблон LSPD не изменился", () => {
     expect(LSPD_CONFIG.rules.pointPrice).toBe(500);
   });

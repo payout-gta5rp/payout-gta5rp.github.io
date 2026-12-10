@@ -30,7 +30,7 @@ export function Welcome() {
 
   const features = [
     { icon: <Calculator size={18} />, title: "Быстрый ввод", text: "Таблица как в Excel, но с клавиатуры и с мгновенным расчётом" },
-    { icon: <Wallet size={18} />, title: "Ведомость", text: "Выдача в один клик, комиссия, контроль изменений после выдачи" },
+    { icon: <Wallet size={18} />, title: "Отчёт и выдача", text: "Отчёт о премиях на проверку админам, выдача в один клик, комиссия" },
     { icon: <Archive size={18} />, title: "Архив и статистика", text: "Закрытие недели одной кнопкой, история и топы" },
     { icon: <FileSpreadsheet size={18} />, title: "Отчёт для админов", text: ".xlsx с формулами — открывается в WPS, Excel и Google" },
   ];

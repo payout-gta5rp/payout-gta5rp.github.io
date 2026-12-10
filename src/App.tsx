@@ -15,6 +15,7 @@ import { EmployeesPage } from "@/pages/Employees";
 import { MembersPage } from "@/pages/Members";
 import { OverviewPage } from "@/pages/Overview";
 import { PayoutsPage } from "@/pages/Payouts";
+import { PremiumReportPage } from "@/pages/PremiumReport";
 import { PublicWeekPage } from "@/pages/PublicWeek";
 import { ReportPage } from "@/pages/Report";
 import { ReportArchivePage } from "@/pages/ReportArchive";
@@ -109,6 +110,7 @@ function Main({ route }: { route: Route }) {
       <Shell route={route}>
         {route.name === "overview" && <OverviewPage />}
         {route.name === "week" && <WeekPage />}
+        {route.name === "premiums" && <PremiumReportPage />}
         {route.name === "payouts" && <PayoutsPage />}
         {route.name === "archive" && <ArchivePage id={route.id} />}
         {route.name === "report" && <ReportPage week={route.id} />}

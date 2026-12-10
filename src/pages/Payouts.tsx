@@ -1,16 +1,13 @@
-import { Check, CheckCheck, Copy, FileSpreadsheet, Percent, Search, Wallet, Clock } from "lucide-react";
+import { Check, CheckCheck, Copy, Percent, Search, Wallet, Clock } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmployeeDrawer } from "@/components/EmployeeDrawer";
 import { Avatar, Button, Card, Dot, Empty, Input, PageHeader, Progress, Segmented, Stat } from "@/components/ui";
-import { downloadCurrentReport } from "@/export/report";
 import { groupByDept, useCurrentCalc } from "@/hooks";
 import { cn, dmy, money, period } from "@/lib/format";
 import { useStore } from "@/store";
 import { useAccess } from "@/access";
-import { PublishLink } from "@/components/PublishLink";
-import { buildPublicPayload } from "@/lib/publicWeek";
 import { useUi } from "@/uiStore";
 
 export function PayoutsPage() {
@@ -51,20 +48,12 @@ export function PayoutsPage() {
       <PageHeader
         title={
           <span className="flex items-center gap-3">
-            Ведомость <span className="text-gradient text-[22px]">{period(start)}</span>
+            Выдача <span className="text-gradient text-[22px]">{period(start)}</span>
           </span>
         }
-        subtitle="Отмечайте выдачу одним кликом — дата проставится сама"
+        subtitle="Отмечайте выдачу одним кликом — дата проставится сама. Отчёт для проверки — в разделе «Отчёт о премиях»."
         actions={
           <>
-            <PublishLink start={start} closed={false} build={() => buildPublicPayload(config, employees, entries, start, false)} />
-            <Button
-              onClick={() =>
-                toast.promise(downloadCurrentReport(), { loading: "Готовлю отчёт…", success: "Отчёт .xlsx скачан", error: "Не получилось" })
-              }
-            >
-              <FileSpreadsheet size={16} className="text-good" /> Отчёт .xlsx
-            </Button>
             {access.closeWeek && (
               <Button variant="primary" onClick={() => setUi({ closeWeek: true })}>
                 Закрыть неделю

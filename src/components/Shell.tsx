@@ -3,6 +3,7 @@ import {
   Archive,
   Building2,
   ChevronsUpDown,
+  ReceiptText,
   FolderArchive,
   LogOut,
   ScrollText,
@@ -35,17 +36,18 @@ import { downloadCurrentReport } from "@/export/report";
 import { AppMark, Kbd, OrgMark, Progress } from "./ui";
 import { useBranding } from "@/branding";
 
-const NAV: { route: Route; label: string; icon: ReactNode; key: string; group: string }[] = [
+const NAV: { route: Route; label: string; icon: ReactNode; key?: string; group: string }[] = [
   { route: { name: "overview" }, label: "Обзор", icon: <LayoutDashboard size={17} />, key: "1", group: "Неделя" },
   { route: { name: "week" }, label: "Ввод недели", icon: <Calculator size={17} />, key: "2", group: "Неделя" },
-  { route: { name: "payouts" }, label: "Ведомость", icon: <Wallet size={17} />, key: "3", group: "Неделя" },
-  { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "4", group: "Документы" },
-  { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "5", group: "Документы" },
-  { route: { name: "reports" }, label: "Архив отчётов", icon: <FolderArchive size={17} />, key: "6", group: "Документы" },
-  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "7", group: "Организация" },
-  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "8", group: "Организация" },
-  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "9", group: "Организация" },
-  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, key: "0", group: "Организация" },
+  { route: { name: "premiums" }, label: "Отчёт о премиях", icon: <ReceiptText size={17} />, key: "3", group: "Неделя" },
+  { route: { name: "payouts" }, label: "Выдача", icon: <Wallet size={17} />, key: "4", group: "Неделя" },
+  { route: { name: "archive" }, label: "Архив", icon: <Archive size={17} />, key: "5", group: "Документы" },
+  { route: { name: "report" }, label: "Отчёт губернатору", icon: <ScrollText size={17} />, key: "6", group: "Документы" },
+  { route: { name: "reports" }, label: "Архив отчётов", icon: <FolderArchive size={17} />, key: "7", group: "Документы" },
+  { route: { name: "employees" }, label: "Сотрудники", icon: <Users size={17} />, key: "8", group: "Организация" },
+  { route: { name: "settings" }, label: "Настройки", icon: <Settings size={17} />, key: "9", group: "Организация" },
+  { route: { name: "members" }, label: "Участники", icon: <UsersRound size={17} />, key: "0", group: "Организация" },
+  { route: { name: "admin" }, label: "Админ-панель", icon: <ShieldCheck size={17} />, group: "Организация" },
 ];
 
 /** Пункты меню, доступные текущей роли. */
@@ -147,9 +149,11 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
                 )}
                 <span className="relative">{n.icon}</span>
                 <span className="relative flex-1 truncate">{n.label}</span>
-                <span className="absolute right-2 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Kbd>Alt {n.key}</Kbd>
-                </span>
+                {n.key && (
+                  <span className="absolute right-2 opacity-0 transition-opacity group-hover:opacity-100">
+                    <Kbd>Alt {n.key}</Kbd>
+                  </span>
+                )}
               </a>
               </div>
             );
@@ -344,7 +348,7 @@ function Palette() {
                 </Command.Group>
                 <Command.Group heading="Перейти">
                   {nav.map((n) => (
-                    <Item key={n.route.name} icon={n.icon} onSelect={run(() => go(n.route))} hint={`Alt ${n.key}`}>
+                    <Item key={n.route.name} icon={n.icon} onSelect={run(() => go(n.route))} hint={n.key ? `Alt ${n.key}` : undefined}>
                       {n.label}
                     </Item>
                   ))}

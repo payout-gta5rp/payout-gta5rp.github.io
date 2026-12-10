@@ -116,7 +116,7 @@ export function OverviewPage() {
               <Calculator size={17} /> Ввод недели
             </Button>
             <Button size="lg" onClick={() => go({ name: "payouts" })}>
-              <Wallet size={17} /> Ведомость
+              <Wallet size={17} /> Выдача
             </Button>
             <Button
               size="lg"

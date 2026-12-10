@@ -54,7 +54,7 @@ export interface ActionDef {
   archived?: boolean;
 }
 
-export type WarningKind = "actionMax" | "shareSum" | "noPassport" | "budgetOverrun" | "budgetResidue" | "weightSum" | "capped";
+export type WarningKind = "actionMax" | "shareSum" | "noPassport" | "budgetOverrun" | "budgetResidue" | "weightSum" | "capped" | "noRate";
 
 export interface CalcWarning {
   kind: WarningKind;

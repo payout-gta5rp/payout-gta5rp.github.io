@@ -53,6 +53,27 @@ describe("SASPA — бюджет, веса, доли", () => {
     expect(r.lines["s02"].gross).toBe(200000);
   });
 
+  it("баллы у отдела на ставках считаются как показатель, но на деньги не влияют", () => {
+    const config = structuredClone(ws.config);
+    const act = { id: "arr", code: "SA-01", short: "Арест", name: "Арест", group: "Общее", points: 2 };
+    config.actions.push(act);
+    const entries = structuredClone(ws.current.entries);
+    entries["s01"] = { ...(entries["s01"] ?? { adjustments: [], paid: false }), counts: { [act.id]: 3 } };
+    const x = calcWeek(config, ws.employees, entries);
+    expect(x.lines["s01"].points).toBe(3 * act.points);
+    expect(x.lines["s01"].gross).toBe(250000);
+  });
+
+  it("без ставки у должности — предупреждение, а не тихий ноль", () => {
+    const config = structuredClone(ws.config);
+    const s01 = ws.employees.find((e) => e.id === "s01")!;
+    config.positions.find((p) => p.id === s01.positionId)!.fixedRate = undefined;
+    const x = calcWeek(config, ws.employees, ws.current.entries);
+    expect(x.lines["s01"].gross).toBe(0);
+    expect(x.warnings.some((w) => w.kind === "noRate")).toBe(true);
+    expect(r.warnings.some((w) => w.kind === "noRate")).toBe(false);
+  });
+
   it("фиксированная ставка выплачивается как есть: без множителя должности и недельного лимита", () => {
     const config = structuredClone(ws.config);
     config.positions.forEach((p) => ((p.multiplier = 150), (p.cap = 100000)));

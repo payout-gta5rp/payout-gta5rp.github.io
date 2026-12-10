@@ -407,6 +407,7 @@ function Departments() {
                   />
                 </div>
               )}
+              {d.mode === "fixed" && <FixedRates deptId={d.id} />}
               <span className="ml-auto text-xs text-muted">{count} чел.</span>
               <RowTools
                 onUp={() => upd((x) => moveIn(x.departments, i, -1))}
@@ -419,6 +420,40 @@ function Departments() {
         })}
       </div>
     </Section>
+  );
+}
+
+/** Ставки прямо в отделе: должности его сотрудников. Ставка принадлежит должности, поэтому общая для всех фикс-отделов. */
+function FixedRates({ deptId }: { deptId: string }) {
+  const c = useStore((s) => s.config);
+  const employees = useStore((s) => s.employees);
+  const used = new Set(employees.filter((e) => e.deptId === deptId).map((e) => e.positionId));
+  const list = c.positions.map((p, i) => ({ p, i })).filter(({ p }) => used.has(p.id));
+  if (!list.length)
+    return (
+      <span className="text-xs text-muted">
+        ставки задаются у должностей —{" "}
+        <button type="button" className="cursor-pointer text-accent-2 hover:underline" onClick={() => go({ name: "settings", tab: "positions" })}>
+          Должности
+        </button>
+      </span>
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5" title="Ставка за неделю по должности — без множителя и лимита">
+      <span className="text-xs text-muted">ставки:</span>
+      {list.map(({ p, i }) => (
+        <label key={p.id} className="flex items-center gap-1.5 text-xs text-fg-2">
+          {p.name}
+          <Num
+            value={p.fixedRate}
+            allowEmpty
+            placeholder="0"
+            onCommit={(v) => upd((x) => void (x.positions[i].fixedRate = v ?? undefined))}
+            className={cn("w-28", !(p.fixedRate ?? 0) && "!border-warn/60")}
+          />
+        </label>
+      ))}
+    </div>
   );
 }
 

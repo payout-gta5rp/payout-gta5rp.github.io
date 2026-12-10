@@ -280,6 +280,20 @@ export function calcWeek(
     if (total > 0 && Math.abs(total - 100) > 0.5)
       warnings.push({ kind: "shareSum", deptId: d.id, text: `${d.name}: сумма % вклада ${round1(total)}% вместо 100%` });
   }
+  // Отдел на ставках, а у должности ставка не задана — человек молча получил бы 0
+  const noRate = new Map<string, { dept: string; pos: string; n: number }>();
+  for (const m of active) {
+    const d = deptById.get(m.deptId);
+    const pos = posById.get(m.positionId);
+    if (d?.mode !== "fixed" || (pos?.fixedRate ?? 0) > 0) continue;
+    const key = d.id + "/" + m.positionId;
+    const cur = noRate.get(key) ?? { dept: d.name, pos: pos?.name ?? "без должности", n: 0 };
+    cur.n++;
+    noRate.set(key, cur);
+  }
+  for (const [key, x] of noRate)
+    warnings.push({ kind: "noRate", deptId: key.split("/")[0], text: `${x.dept}: у должности «${x.pos}» не задана ставка — ${x.n} чел. получают 0` });
+
   const maxed = config.actions.filter((a) => a.maxPerWeek != null && a.maxPerWeek > 0);
   for (const m of active) {
     const e = entries[m.id];

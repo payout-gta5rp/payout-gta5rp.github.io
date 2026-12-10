@@ -4,6 +4,7 @@ import { EmployeeDrawer } from "@/components/EmployeeDrawer";
 import { Avatar, Badge, Button, Card, Dot, Input, Kbd, PageHeader, Segmented, Stat } from "@/components/ui";
 import { groupByDept, useCurrentCalc } from "@/hooks";
 import { cn, money, period, plural } from "@/lib/format";
+import { go } from "@/lib/router";
 import { useStore } from "@/store";
 import { useAccess } from "@/access";
 import { useUi } from "@/uiStore";
@@ -62,11 +63,9 @@ export function WeekPage() {
   const modes = new Set(groups.map((g) => g.dept.mode));
   const actions = useMemo(() => {
     let list = config.actions.filter((a) => !a.archived);
-    if (!modes.has("points")) return [] as ActionDef[];
     if (onlyFilled) list = list.filter((a) => rows.some((r) => (entries[r.id]?.counts[a.id] ?? 0) > 0));
     return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.actions, onlyFilled, rows, entries, modes.has("points")]);
+  }, [config.actions, onlyFilled, rows, entries]);
 
   const cols: ColKey[] = useMemo(() => {
     const c: ColKey[] = actions.map((a) => a.id);
@@ -84,7 +83,7 @@ export function WeekPage() {
       if (!d) return false;
       if (col === SHARE) return d.mode === "budgetShare";
       if (col === MANUAL) return d.mode === "manual";
-      if (d.mode !== "points") return false;
+      // Действия вводятся всем отделам: у «баллов» это деньги, у остальных — показатель работы
       return actionById.has(col);
     },
     [deptOf, actionById],
@@ -416,7 +415,7 @@ export function WeekPage() {
                   cols={cols}
                   calc={calc}
                   currency={cur}
-                  showPoints={modes.has("points")}
+                  showPoints={actions.length > 0}
                   showMoney={showMoney}
                   canEdit={canEdit}
                   canAdd={access.editEmployees}
@@ -509,11 +508,12 @@ function Warnings({ items, onOpen }: { items: CalcWarning[]; onOpen: (id: string
         {shown.map((w, i) => (
           <button
             key={i}
-            disabled={!w.employeeId}
-            onClick={() => w.employeeId && onOpen(w.employeeId)}
+            disabled={!w.employeeId && w.kind !== "noRate"}
+            onClick={() => (w.kind === "noRate" ? go({ name: "settings", tab: "departments" }) : w.employeeId && onOpen(w.employeeId))}
             className="block w-full cursor-pointer rounded-md px-1 py-0.5 text-left text-[13px] text-fg-2 enabled:hover:bg-white/[0.04] disabled:cursor-default"
           >
             {w.text}
+            {w.kind === "noRate" && <span className="ml-1.5 text-accent-2">Задать ставки →</span>}
           </button>
         ))}
       </div>

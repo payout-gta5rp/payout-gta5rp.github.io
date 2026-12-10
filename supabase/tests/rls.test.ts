@@ -470,6 +470,47 @@ describe("доступ заместителя к настройкам", () => {
   });
 });
 
+describe("проверка отчёта о премиях", () => {
+  const W = "2026-11-02";
+  const review = async (u: string) =>
+    (await as<{ status: string; external: boolean; comment: string | null; total: string }>(
+      u, "select status, external, comment, total::text from payout_reviews where org_id = $1 and week_start = $2", [orgA, W]))[0];
+
+  it("отправляет руководство; начальник и посторонние — нет", async () => {
+    await fails(U.head, "select submit_payout_report($1, $2, 1000, 2)", [orgA, W]);
+    await fails(U.other, "select submit_payout_report($1, $2, 1000, 2)", [orgA, W]);
+    await as(U.deputy, "select submit_payout_report($1, $2, 1000, 2)", [orgA, W]);
+    expect(await review(U.leader)).toMatchObject({ status: "submitted", total: "1000" });
+  });
+
+  it("видят руководство и админы; начальник и посторонние — нет", async () => {
+    expect(await review(U.admin)).toBeTruthy();
+    expect(await review(U.head)).toBeUndefined();
+    expect(await review(U.other)).toBeUndefined();
+    await fails(U.leader, "update payout_reviews set status = 'approved' where org_id = $1", [orgA]);
+  });
+
+  it("решают только админы сервера; вернуть — только с комментарием", async () => {
+    await fails(U.leader, "select review_payout_report($1, $2, true)", [orgA, W]);
+    await fails(U.admin, "select review_payout_report($1, $2, false, '  ')", [orgA, W]);
+    await as(U.admin, "select review_payout_report($1, $2, false, 'Проверьте Арест у PB')", [orgA, W]);
+    expect(await review(U.leader)).toMatchObject({ status: "returned", comment: "Проверьте Арест у PB" });
+    await as(U.leader, "select submit_payout_report($1, $2, 1200, 2)", [orgA, W]);
+    expect(await review(U.leader)).toMatchObject({ status: "submitted", comment: null, total: "1200" });
+    await as(U.root, "select review_payout_report($1, $2, true)", [orgA, W]);
+    expect(await review(U.leader)).toMatchObject({ status: "approved", external: false });
+    await fails(U.admin, "select review_payout_report($1, '2030-01-07', true)", [orgA]);
+  });
+
+  it("одобрено вне приложения: отмечает руководство, видно, что не админ", async () => {
+    await fails(U.head, "select mark_payout_approved($1, '2026-11-09', 500, 1, 'форум')", [orgA]);
+    await as(U.leader, "select mark_payout_approved($1, '2026-11-09', 500, 1, 'одобрено на форуме')", [orgA]);
+    const [r] = await as<{ status: string; external: boolean; comment: string }>(
+      U.admin, "select status, external, comment from payout_reviews where org_id = $1 and week_start = '2026-11-09'", [orgA]);
+    expect(r).toEqual({ status: "approved", external: true, comment: "одобрено на форуме" });
+  });
+});
+
 describe("удаление организации", () => {
   it("только суперадмин и только с точным названием", async () => {
     const [{ create_organization: org }] = await as<{ create_organization: string }>(U.root, "select create_organization('Удалить меня','DEL',$1,'2026-10-05')", [CONFIG]);

@@ -191,7 +191,8 @@ export function calcWeek(
       steps.push({ label: "Сумма вручную", value: b });
     }
 
-    const mult = pos?.multiplier ?? 100;
+    // Фиксированная ставка — это уже итог: без множителя должности и недельного лимита
+    const mult = d.mode === "fixed" ? 100 : (pos?.multiplier ?? 100);
     let v = (b * mult) / 100;
     if (mult !== 100) steps.push({ label: "Множитель", value: v, hint: `× ${mult}% (${pos?.name})` });
 
@@ -201,7 +202,7 @@ export function calcWeek(
       steps.push({ label: "Корректировки", value: v, hint: `${adj > 0 ? "+" : ""}${fmt(adj)}` });
     }
 
-    const cap = pos?.cap ?? rules.weeklyCap;
+    const cap = d.mode === "fixed" ? null : (pos?.cap ?? rules.weeklyCap);
     let capped = false;
     if (cap != null && cap > 0 && v > cap) {
       v = cap;

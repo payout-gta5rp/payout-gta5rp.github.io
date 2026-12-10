@@ -53,6 +53,15 @@ describe("SASPA — бюджет, веса, доли", () => {
     expect(r.lines["s02"].gross).toBe(200000);
   });
 
+  it("фиксированная ставка выплачивается как есть: без множителя должности и недельного лимита", () => {
+    const config = structuredClone(ws.config);
+    config.positions.forEach((p) => ((p.multiplier = 150), (p.cap = 100000)));
+    config.rules.weeklyCap = 100000;
+    const x = calcWeek(config, ws.employees, ws.current.entries);
+    expect(x.lines["s01"].gross).toBe(250000);
+    expect(x.lines["s02"].gross).toBe(200000);
+  });
+
   it("бюджеты отделов: вниз до 1000, недостающие тысячи — отделам с наибольшей отброшенной частью", () => {
     // 3 000 000 − (250 000 + 200 000 × 3) = 2 150 000.
     // 15% = 322 500 → 322 000 (×4), 20% = 430 000 (×2) → в сумме 2 148 000, не хватает 2 000:

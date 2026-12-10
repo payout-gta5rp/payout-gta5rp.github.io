@@ -19,6 +19,8 @@ export interface OrgSummary {
   config: OrgConfig;
   currentStart: string;
   branding: Branding;
+  /** Может менять настройки: лидер, суперадмин или заместитель с доступом от лидера (считает база). */
+  canSettings: boolean;
 }
 
 export interface Profile {
@@ -32,6 +34,8 @@ export interface Member {
   user_id: string;
   role: OrgRole;
   dept_ids: string[];
+  /** Заместителю дан доступ к настройкам. */
+  can_settings: boolean;
   created_at: string;
   profile?: Profile;
 }
@@ -66,6 +70,7 @@ export async function myOrgs(): Promise<OrgSummary[]> {
     config: OrgConfig;
     current_start: string;
     branding: Branding | null;
+    can_settings: boolean | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -76,6 +81,7 @@ export async function myOrgs(): Promise<OrgSummary[]> {
     config: { ...r.config, name: r.name, short: r.short },
     currentStart: r.current_start,
     branding: r.branding ?? {},
+    canSettings: !!r.can_settings,
   }));
 }
 
@@ -227,6 +233,8 @@ export const rpc = {
   setPlatformRole: async (user: string, role: PlatformRole | null) =>
     check(await sb().rpc("set_platform_role", { p_user: user, p_role: role })),
   findProfiles: async (q: string) => check(await sb().rpc("find_profiles", { q })) as Profile[],
+  setSettingsAccess: async (org: string, user: string, on: boolean) =>
+    check(await sb().rpc("set_settings_access", { p_org: org, p_user: user, p_on: on })),
   updateBranding: async (org: string, b: Branding) => check(await sb().rpc("update_branding", { p_org: org, p_branding: b })),
   publishWeek: async (org: string, start: string, payload: unknown, kind: LinkKind = "week") =>
     check(await sb().rpc("publish_week", { p_org: org, p_start: start, p_payload: payload, p_kind: kind })) as string,
@@ -263,7 +271,7 @@ export async function loadPublicLink(org: string, start: string, kind: LinkKind 
 export const publicLink = (token: string) => `${location.origin}${location.pathname}#/p/${token}`;
 
 export async function loadMembers(org: string): Promise<Member[]> {
-  const rows = check(await sb().from("memberships").select("user_id, role, dept_ids, created_at").eq("org_id", org)) as Member[];
+  const rows = check(await sb().from("memberships").select("user_id, role, dept_ids, can_settings, created_at").eq("org_id", org)) as Member[];
   if (!rows.length) return rows;
   const profiles = check(await sb().from("profiles").select("*").in("id", rows.map((r) => r.user_id))) as Profile[];
   const byId = new Map(profiles.map((p) => [p.id, p]));

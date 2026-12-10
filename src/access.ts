@@ -15,6 +15,8 @@ export interface Access {
   editEmployees: boolean;
   editPayouts: boolean;
   editSettings: boolean;
+  /** Оформление (тема, эмблема) — только лидер и суперадмин. */
+  editBranding: boolean;
   closeWeek: boolean;
   /** Видит страницу участников (приглашения, роли). */
   manageMembers: boolean;
@@ -38,6 +40,7 @@ const FULL: Access = {
   editEmployees: true,
   editPayouts: true,
   editSettings: true,
+  editBranding: true,
   closeWeek: true,
   manageMembers: false,
   report: true,
@@ -64,7 +67,8 @@ export function useAccess(): Access {
     editInputs: manager || role === "head",
     editEmployees: manager,
     editPayouts: manager,
-    editSettings: role === "leader",
+    editSettings: !!org?.canSettings,
+    editBranding: role === "leader" || platform === "superadmin",
     closeWeek: manager,
     manageMembers: manager || !!platform,
     report: manager || !!platform,

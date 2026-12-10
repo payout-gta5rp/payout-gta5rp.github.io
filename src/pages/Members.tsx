@@ -1,4 +1,4 @@
-import { Check, Copy, Crown, Link2, UserMinus, Users } from "lucide-react";
+import { Check, Copy, Crown, Link2, Settings, UserMinus, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAccess } from "@/access";
@@ -28,6 +28,8 @@ export function MembersPage() {
   // Ранг текущего пользователя: админ платформы > лидер > заместитель
   const myRank = a.platform ? 4 : a.role === "leader" ? 3 : a.role === "deputy" ? 2 : 1;
   const assignable = (["leader", "deputy", "head"] as OrgRole[]).filter((r) => RANK[r] < myRank);
+  // Доступ заместителей к настройкам выдаёт лидер (и суперадмин)
+  const canGrant = a.role === "leader" || a.platform === "superadmin";
 
   const reload = useCallback(async () => {
     if (!orgId) return;
@@ -106,6 +108,32 @@ export function MembersPage() {
                         <Badge color={ROLE_COLOR[m.role]}>{ROLE_NAME[m.role]}</Badge>
                         {m.role === "head" &&
                           (m.dept_ids.length ? m.dept_ids.map((d) => <Badge key={d}>{deptName(d)}</Badge>) : <span className="text-xs text-warn">отделы не выбраны</span>)}
+                        {m.role === "deputy" &&
+                          (canGrant ? (
+                            <button
+                              title={m.can_settings ? "Забрать доступ к настройкам" : "Разрешить менять настройки организации (кроме оформления)"}
+                              onClick={() =>
+                                act(
+                                  () => rpc.setSettingsAccess(orgId!, m.user_id, !m.can_settings),
+                                  m.can_settings ? "Доступ к настройкам забран" : "Доступ к настройкам выдан",
+                                )
+                              }
+                              className={cn(
+                                "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition",
+                                m.can_settings
+                                  ? "border-good/30 bg-good/10 text-good hover:bg-good/15"
+                                  : "border-white/[0.08] text-muted hover:border-white/15 hover:text-fg",
+                              )}
+                            >
+                              <Settings size={11} /> {m.can_settings ? "меняет настройки" : "дать доступ к настройкам"}
+                            </button>
+                          ) : (
+                            m.can_settings && (
+                              <Badge color="#34d399">
+                                <Settings size={11} /> меняет настройки
+                              </Badge>
+                            )
+                          ))}
                       </div>
                     </div>
                     {canTouch && (

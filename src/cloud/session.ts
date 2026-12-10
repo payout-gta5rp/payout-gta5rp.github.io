@@ -297,7 +297,7 @@ async function flush() {
       payUpserts.push({ org_id: org.id, employee_id: id, ...payoutPart(s.current.entries[id]) });
     }
   }
-  const configChanged = role === "leader" && j(before.config) !== j(after.config);
+  const configChanged = org.canSettings && j(before.config) !== j(after.config);
   const startChanged = canManage && before.start !== after.start;
 
   if (!empUpserts.length && !empDeletes.length && !inUpserts.length && !inDeletes.length && !payUpserts.length && !configChanged && !startChanged) {

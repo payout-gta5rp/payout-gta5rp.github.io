@@ -431,6 +431,45 @@ describe("архив отчётов под защитой", () => {
   });
 });
 
+describe("доступ заместителя к настройкам", () => {
+  const cfg = { ...CONFIG, rules: { ...CONFIG.rules, pointPrice: 650 } };
+  const canSettings = async (u: string) =>
+    (await as<{ can_settings: boolean }>(u, "select can_settings from my_orgs() where id = $1", [orgA]))[0]?.can_settings;
+
+  it("по умолчанию заместитель настройки не меняет", async () => {
+    expect(await canSettings(U.deputy)).toBe(false);
+    expect(await canSettings(U.leader)).toBe(true);
+    await fails(U.deputy, "select update_org($1, 'LSPD', 'LSPD', $2)", [orgA, cfg]);
+  });
+
+  it("выдаёт только лидер и только заместителю; сам себе заместитель не выдаст", async () => {
+    await fails(U.deputy, "select set_settings_access($1, $2, true)", [orgA, U.deputy]);
+    await fails(U.head, "select set_settings_access($1, $2, true)", [orgA, U.head]);
+    await fails(U.admin, "select set_settings_access($1, $2, true)", [orgA, U.deputy]);
+    await fails(U.leader, "select set_settings_access($1, $2, true)", [orgA, U.head]);
+    await fails(U.deputy, "update memberships set can_settings = true where user_id = $1", [U.deputy]);
+    expect(await canSettings(U.deputy)).toBe(false);
+  });
+
+  it("с доступом заместитель меняет настройки, но не оформление", async () => {
+    await as(U.leader, "select set_settings_access($1, $2, true)", [orgA, U.deputy]);
+    expect(await canSettings(U.deputy)).toBe(true);
+    await as(U.deputy, "select update_org($1, 'LSPD', 'LSPD', $2)", [orgA, cfg]);
+    const [o] = await as<{ config: typeof CONFIG }>(U.leader, "select config from my_orgs() where id = $1", [orgA]);
+    expect(o.config.rules.pointPrice).toBe(650);
+    await fails(U.deputy, "select update_branding($1, $2)", [orgA, { theme: "x" }]);
+  });
+
+  it("смена роли сбрасывает доступ; лидер может забрать его в любой момент", async () => {
+    await as(U.leader, "select set_member_role($1, $2, 'head', $3)", [orgA, U.deputy, ["pb"]]);
+    await as(U.leader, "select set_member_role($1, $2, 'deputy')", [orgA, U.deputy]);
+    expect(await canSettings(U.deputy)).toBe(false);
+    await as(U.leader, "select set_settings_access($1, $2, true)", [orgA, U.deputy]);
+    await as(U.leader, "select set_settings_access($1, $2, false)", [orgA, U.deputy]);
+    await fails(U.deputy, "select update_org($1, 'LSPD', 'LSPD', $2)", [orgA, cfg]);
+  });
+});
+
 describe("удаление организации", () => {
   it("только суперадмин и только с точным названием", async () => {
     const [{ create_organization: org }] = await as<{ create_organization: string }>(U.root, "select create_organization('Удалить меня','DEL',$1,'2026-10-05')", [CONFIG]);

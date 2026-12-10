@@ -39,9 +39,11 @@ export function SettingsPage({ tab = "general" }: { tab?: string }) {
       <div className="mb-5 max-w-full overflow-x-auto">
         <Segmented value={tab} onChange={(v) => go({ name: "settings", tab: v })} options={TABS} />
       </div>
-      {locked && tab !== "data" && (
+      {(tab === "branding" ? !access.editBranding : locked && tab !== "data") && (
         <div className="mb-4 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-fg-2">
-          Только просмотр: настройки меняет лидер организации.
+          {tab === "branding"
+            ? "Только просмотр: оформление меняет лидер организации."
+            : "Только просмотр: настройки меняет лидер или заместитель, которому лидер дал доступ."}
         </div>
       )}
       <fieldset disabled={locked && tab !== "data" && tab !== "branding"} className="contents">
@@ -52,7 +54,7 @@ export function SettingsPage({ tab = "general" }: { tab?: string }) {
         {tab === "methods" && <Methods />}
       </fieldset>
       {tab === "data" && <Data />}
-      {tab === "branding" && <BrandingSettings locked={locked} />}
+      {tab === "branding" && <BrandingSettings locked={!access.editBranding} />}
     </div>
   );
 }

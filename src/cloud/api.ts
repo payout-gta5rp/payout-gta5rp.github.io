@@ -242,6 +242,12 @@ export const rpc = {
     check(await sb().rpc("revoke_public_link", { p_org: org, p_start: start, p_kind: kind })),
   submitReport: async (org: string, start: string) => check(await sb().rpc("submit_report", { p_org: org, p_start: start })) as string,
   returnReport: async (org: string, start: string) => check(await sb().rpc("return_report", { p_org: org, p_start: start })),
+  submitPayoutReport: async (org: string, start: string, total: number, members: number) =>
+    check(await sb().rpc("submit_payout_report", { p_org: org, p_start: start, p_total: total, p_members: members })),
+  reviewPayoutReport: async (org: string, start: string, approve: boolean, comment?: string) =>
+    check(await sb().rpc("review_payout_report", { p_org: org, p_start: start, p_approve: approve, p_comment: comment ?? null })),
+  markPayoutApproved: async (org: string, start: string, total: number, members: number, note?: string) =>
+    check(await sb().rpc("mark_payout_approved", { p_org: org, p_start: start, p_total: total, p_members: members, p_note: note ?? null })),
   getPublicWeek: async (token: string) =>
     check(await sb().rpc("get_public_week", { p_token: token })) as {
       payload: unknown;
@@ -293,3 +299,30 @@ export async function loadPlatformAdmins() {
 }
 
 export const inviteLink = (token: string) => `${location.origin}${location.pathname}#/invite/${token}`;
+
+/** Проверка отчёта о премиях админами сервера. */
+export interface PayoutReview {
+  org_id: string;
+  week_start: string;
+  status: "submitted" | "approved" | "returned";
+  total: number;
+  members: number;
+  submitted_at: string | null;
+  decided_at: string | null;
+  external: boolean;
+  comment: string | null;
+}
+const REVIEW_COLS = "org_id, week_start, status, total, members, submitted_at, decided_at, external, comment";
+
+export async function loadReview(org: string, start: string): Promise<PayoutReview | null> {
+  const rows = check(await sb().from("payout_reviews").select(REVIEW_COLS).eq("org_id", org).eq("week_start", start)) as PayoutReview[];
+  return rows[0] ? { ...rows[0], total: Number(rows[0].total) } : null;
+}
+
+/** Очередь админа: отчёты всех организаций, ждущие решения. */
+export async function loadReviewQueue(): Promise<PayoutReview[]> {
+  const rows = check(
+    await sb().from("payout_reviews").select(REVIEW_COLS).eq("status", "submitted").order("submitted_at", { ascending: true }),
+  ) as PayoutReview[];
+  return rows.map((r) => ({ ...r, total: Number(r.total) }));
+}

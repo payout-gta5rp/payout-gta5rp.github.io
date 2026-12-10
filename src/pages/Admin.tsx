@@ -2,11 +2,12 @@ import { ArrowRight, Building2, Crown, HardDriveUpload, Search, ShieldCheck, Shi
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAccess } from "@/access";
-import { inviteLink, loadPlatformAdmins, rpc, type PlatformRole, type Profile } from "@/cloud/api";
+import { inviteLink, loadPlatformAdmins, loadReviewQueue, rpc, type PayoutReview, type PlatformRole, type Profile } from "@/cloud/api";
 import { createCloudOrganization, useCloud } from "@/cloud/session";
 import { Avatar, Badge, Button, Card, Input, Modal, PageHeader } from "@/components/ui";
 import { migrateWorkspace } from "@/data/migrate";
 import type { Workspace } from "@/data/templates";
+import { money, period } from "@/lib/format";
 import { go } from "@/lib/router";
 import { useUi } from "@/uiStore";
 
@@ -87,12 +88,52 @@ export function AdminPage() {
         </Card>
 
         <div className="space-y-5">
+          <ReviewQueue />
           {platform === "superadmin" && <PlatformRoles />}
           {platform === "superadmin" && <MigrateFromBrowser />}
         </div>
       </div>
       <DeleteOrgModal org={toDelete} onClose={() => setToDelete(null)} />
     </div>
+  );
+}
+
+/** Отчёты о премиях, которые ждут решения админа. */
+function ReviewQueue() {
+  const orgs = useCloud((s) => s.orgs);
+  const [list, setList] = useState<PayoutReview[] | null>(null);
+  useEffect(() => {
+    loadReviewQueue().then(setList, () => setList([]));
+  }, []);
+  const open = async (r: PayoutReview) => {
+    await useCloud.getState().selectOrg(r.org_id);
+    go({ name: "premiums" });
+  };
+  return (
+    <Card className="overflow-hidden">
+      <div className="border-b border-white/[0.06] px-4 py-3 font-semibold">
+        Отчёты на проверке{list?.length ? ` · ${list.length}` : ""}
+      </div>
+      {list && !list.length && <div className="p-6 text-center text-sm text-muted">Новых отчётов нет.</div>}
+      <div className="divide-y divide-white/[0.05]">
+        {list?.map((r) => {
+          const o = orgs.find((x) => x.id === r.org_id);
+          return (
+            <div key={r.org_id + r.week_start} className="flex items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{o?.name ?? "Организация"}</div>
+                <div className="num text-xs text-muted">
+                  {period(r.week_start)} · {money(r.total)} · {r.members} чел.
+                </div>
+              </div>
+              <Button size="sm" onClick={() => void open(r)}>
+                Проверить <ArrowRight size={14} />
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 

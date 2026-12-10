@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAccess } from "@/access";
 import { EmployeeDrawer } from "@/components/EmployeeDrawer";
 import { PublishLink } from "@/components/PublishLink";
+import { ReviewPanel } from "@/components/ReviewPanel";
 import { Avatar, Badge, Button, Card, Dot, Empty, Input, PageHeader, Stat } from "@/components/ui";
 import { downloadCurrentReport } from "@/export/report";
 import { groupByDept, useCurrentCalc } from "@/hooks";
@@ -64,6 +65,8 @@ export function PremiumReportPage() {
           </>
         }
       />
+
+      <ReviewPanel start={start} total={t.gross} members={t.members} />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Начислено" icon={<Wallet size={14} />} value={money(t.gross)} sub={cur} accent="var(--color-accent)" />

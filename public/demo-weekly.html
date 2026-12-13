@@ -145,6 +145,7 @@ pre.doc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.65 Ge
   <div class="top">
     <div class="brand">Payout<small>ДЕМО / ЕЖЕНЕДЕЛЬНИКИ</small></div>
     <nav class="seg" id="tabs"></nav>
+    <div class="seg" id="mode" style="margin-left:0"></div>
   </div>
   <div class="tour" id="tour"></div>
   <section id="v-emp"></section>
@@ -224,7 +225,7 @@ const initials = (n) => n.split(" ").map((w) => w[0]).join("").slice(0, 2);
 const money = (n) => Math.round(n).toLocaleString("ru-RU") + " $";
 const ball = (n) => { const a = n % 10, b = n % 100; return n + " " + (a === 1 && b !== 11 ? "балл" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "балла" : "баллов"); };
 const pts = (e, items) => Object.entries(items).reduce((s, [id, it]) => s + (act(e, id)?.[2] || 0) * (it.n || 0), 0);
-const proofs = (it) => (it.shots?.length || 0) + (it.links?.length || 0);
+const proofs = (it) => (it.shots?.length || 0) + (it.links?.length || 0) + (it.dc || []).filter((m) => !(S.bot && m.deleted)).length;
 const isLink = (t) => /https?:\/\/\S+|discord\.com\/channels/i.test(t);
 const pill = (txt, c, icon) => `<span class="pill" style="background:color-mix(in srgb,${c} 14%,transparent);color:${c}">${icon ? ico(icon) : ""}${esc(txt)}</span>`;
 const ava = (e, size = 36) => { const c = dept(e).color; return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.36)}px;background:color-mix(in srgb,${c} 55%,#fff)">${initials(e.name)}</span>`; };
@@ -282,11 +283,45 @@ const S = {
 };
 let nextId = 20;
 
+// ── Discord: каналы отчётности и сообщения ──
+const CHANNELS = [
+  ["угоны", "theft"], ["аирдропы", "air"], ["рейды", "raid"], ["поставки-материалов", "mat"],
+  ["лицензии-охота-рыбалка", "hunt"], ["лицензии-дальнобой", "truck"], ["взыскания", "disc"], ["собрания", "meet"],
+];
+const chmap = Object.fromEntries(CHANNELS);
+const dayIn = (d, h) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + d, h, Math.floor(rnd() * 60));
+let msgSeq = 9000;
+const dcMsgs = (ch, n, deleted = -1) => Array.from({ length: n }, (_, i) => ({ id: msgSeq++, ch, at: dayIn(i % 6, 12 + (i % 9)), img: shot(`#${ch} · ${i + 1}`), deleted: i === deleted }));
+// Что бот нашёл за неделю у персонажей nightowl (по Discord-аккаунту автора)
+const FOUND = { r3: [...dcMsgs("угоны", 4), ...dcMsgs("аирдропы", 3), ...dcMsgs("рейды", 1)] };
+const foundFor = (cid, actId) => (FOUND[cid] || []).filter((m) => S.chmap[m.ch] === actId);
+const chName = (m) => (m.ch === "сообщение" ? "сообщение Discord" : "#" + esc(m.ch));
+const dcLink = (m) => `https://discord.com/channels/1180/${m.ch.length}042/${m.id}`;
+function dcEvidence(list, removable, aid) {
+  if (!list?.length) return "";
+  if (S.bot) return `<div class="thumbs" style="margin-top:8px">${list.map((m, i) => m.deleted
+    ? `<div class="tile more" style="font-size:12px;font-weight:500;color:var(--warn);text-align:center;padding:4px">сообщение удалено</div>`
+    : `<button class="tile" data-zoom="${esc(m.img)}"><img src="${esc(m.img)}" alt=""><span style="position:absolute;left:4px;bottom:4px;font-size:10.5px;padding:1px 5px;border-radius:5px;background:rgb(88 101 242/.85);color:#fff">${chName(m)}</span>${removable ? `<span class="x" data-rm="${aid}:d:${i}" aria-label="Открепить">×</span>` : ""}</button>`).join("")}</div>`;
+  return list.map((m, i) => `<div class="lnk">${ico("discord")}<span style="color:var(--ink)">${chName(m)} · ${hm(m.at)}</span><button class="btn s" data-dcopen="${esc(dcLink(m))}">Открыть в Discord</button>${removable ? `<button data-rm="${aid}:d:${i}" aria-label="Удалить">×</button>` : ""}</div>`).join("");
+}
+function parseLinks(text) {
+  const out = { dc: [], links: [] };
+  for (const raw of text.split(/\s+/)) {
+    const m = raw.match(/discord(?:app)?\.com\/channels\/\d+\/(\d+)\/(\d+)/);
+    if (m) out.dc.push({ id: Number(m[2]), ch: "сообщение", at: new Date(), img: shot("Discord · " + m[2].slice(-4)) });
+    else if (isLink(raw)) out.links.push(raw);
+  }
+  return out;
+}
+S.bot = false; S.chmap = { ...chmap };
+{ const l = S.subs.find((s) => s.id === 1); l.items.hunt = { n: 6, shots: [], links: [], dc: dcMsgs("лицензии-охота-рыбалка", 6, 4) };
+  const v = S.subs.find((s) => s.id === 2); v.items.disc = { n: 18, shots: [], links: [], dc: dcMsgs("взыскания", 18) }; }
+
 // ── Сотрудник: экраны телефона ──
 const LINKS = { lssd: "payout-gta5rp.github.io/w/lssd", ems: "payout-gta5rp.github.io/w/ems" };
 const lastSub = (id) => S.subs.filter((s) => s.emp === id).sort((a, b) => b.at - a.at)[0];
 const D = (id) => (S.drafts[id] = S.drafts[id] || {});
-const item = (cid, a) => (D(cid)[a] = D(cid)[a] || { n: 0, shots: [], links: [] });
+const item = (cid, a) => { const it = (D(cid)[a] = D(cid)[a] || { n: 0, shots: [], links: [] }); it.dc = it.dc || []; return it; };
 const filled = (d) => Object.values(d).some((it) => it.n || proofs(it));
 function charStatus(id) {
   const s = lastSub(id), e = emp(id);
@@ -298,8 +333,8 @@ function charStatus(id) {
 function openForm(id) {
   S.char = id; S.link = emp(id).org; S.screen = "form";
   const s = lastSub(id);
-  if (!filled(D(id)) && s && s.status === "back") for (const [k, it] of Object.entries(s.items)) S.drafts[id][k] = { n: it.n, shots: [...it.shots], links: [...it.links] };
-  if (id === "r3" && !S.presetUsed && !s) { S.presetUsed = true; S.drafts.r3 = { theft: { n: 4, shots: shots(4, "Угон"), links: [] }, air: { n: 2, shots: shots(2, "Аирдроп"), links: [] }, raid: { n: 1, shots: [], links: [] } }; }
+  if (!filled(D(id)) && s && s.status === "back") for (const [k, it] of Object.entries(s.items)) S.drafts[id][k] = { n: it.n, shots: [...it.shots], links: [...it.links], dc: [...(it.dc || [])] };
+  if (id === "r3" && !S.presetUsed && !s) { S.presetUsed = true; S.drafts.r3 = { theft: { n: 4, shots: [], links: [], dc: foundFor("r3", "theft") }, air: { n: 2, shots: [], links: [], dc: [] }, raid: { n: 1, shots: [], links: [], dc: [] } }; }
 }
 function phone() {
   const o = ORGS[S.link];
@@ -338,14 +373,16 @@ function formScreen(me, head) {
   const s = lastSub(me.id), d = D(me.id);
   const back = s && s.status === "back";
   const rows = actsOf(me).map(([id, name, p]) => {
-    const it = d[id] || { n: 0, shots: [], links: [] };
+    const it = d[id] || { n: 0, shots: [], links: [], dc: [] };
     const open = S.open[me.id + id] ?? (it.n > 0 || proofs(it) > 0);
-    const body = open ? `<div class="body"><div class="thumbs">${it.shots.map((u, i) => `<button class="tile" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""><span class="x" data-rm="${id}:s:${i}" aria-label="Удалить">×</span></button>`).join("")}<button class="tile add" data-pick="${id}" aria-label="Добавить скрины">+</button></div>
+    const found = S.bot ? foundFor(me.id, id).filter((m) => !(it.dc || []).some((x) => x.id === m.id)) : [];
+    const banner = found.length ? `<div class="row" style="margin:0 14px 12px;padding:8px 10px;border-radius:10px;background:rgb(88 101 242/.14);flex-wrap:nowrap"><span style="color:#aab3ff">${ico("discord")}</span><span style="flex:1;font-size:13px">Найдено в Discord: <b>${found.length}</b> · #${esc(found[0].ch)}</span><button class="btn s" data-attach="${id}" style="border-color:#5865F2">Прикрепить</button></div>` : "";
+    const body = open ? `<div class="body">${it.dc.length ? `<div style="margin:-8px 0 8px">${dcEvidence(it.dc, true, id)}</div>` : ""}<div class="thumbs">${it.shots.map((u, i) => `<button class="tile" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""><span class="x" data-rm="${id}:s:${i}" aria-label="Удалить">×</span></button>`).join("")}<button class="tile add" data-pick="${id}" aria-label="Добавить скрины">+</button></div>
       ${it.links.map((l, i) => `<div class="lnk">${ico("link")}<span>${esc(l)}</span><button data-rm="${id}:l:${i}" aria-label="Удалить ссылку">×</button></div>`).join("")}
-      ${S.linkFor === id ? `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="lnkIn" placeholder="https://…" style="font-size:14px;padding:8px 10px"><button class="btn s" data-addlink="${id}">Добавить</button></div>` : `<button class="btn s" data-linkfor="${id}" style="margin-top:8px">${ico("link")} Ссылка</button>`}</div>` : "";
+      ${S.linkFor === id ? `<textarea id="lnkIn" rows="3" placeholder="Вставьте ссылки на сообщения из Discord — можно сразу пачкой" style="font-size:14px;padding:8px 10px;margin-top:8px"></textarea><div class="row" style="margin-top:6px"><span class="sp"></span><button class="btn s" data-addlink="${id}">Добавить</button></div>` : `<button class="btn s" data-linkfor="${id}" style="margin-top:8px">${ico("link")} ${S.bot ? "Ссылка" : "Ссылки из Discord"}</button>`}</div>` : "";
     return `<div class="arow" data-act="${id}"><div class="hd"><div style="flex:1"><div class="nm">${esc(name)}</div><div class="pt">${ball(p)} за каждое${it.n && proofs(it) < it.n ? ` · <span style="color:var(--warn)">доказательств ${proofs(it)} из ${it.n}</span>` : ""}</div></div>
       <div class="stp"><button data-d="-1" data-a="${id}" aria-label="Меньше">−</button><span>${it.n}</span><button class="plus" data-d="1" data-a="${id}" aria-label="Больше">+</button></div>
-      <button class="chev" data-tog="${id}" aria-label="Скрины и ссылки">${ico(open ? "up" : "down")}</button></div>${body}</div>`;
+      <button class="chev" data-tog="${id}" aria-label="Скрины и ссылки">${ico(open ? "up" : "down")}</button></div>${banner}${body}</div>`;
   }).join("");
   return `${head(true)}<div class="ph-scroll"><h1 style="font-size:26px">Еженедельник</h1><div class="cap">${WEEK} · ${esc(me.name)} · ${esc(dept(me).name)}</div>
     ${back ? `<div class="warnbox" style="margin-top:12px"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ico("back")}<div><b>Вернули на доработку</b><div style="font-size:13px">Причина: ${esc(s.reason)}</div></div></div></div>` : ""}
@@ -375,7 +412,7 @@ function addShots(id, files) {
 }
 function removeProof(id, kind, i) {
   const it = item(S.char, id);
-  const go = () => { (kind === "s" ? it.shots : it.links).splice(i, 1); closeModal(); render(); };
+  const go = () => { (kind === "s" ? it.shots : kind === "d" ? it.dc : it.links).splice(i, 1); closeModal(); render(); };
   if (proofs(it) === 1 && it.n > 0) return confirmModal("Удалить последнее доказательство?", "Без доказательств руководство, скорее всего, вернёт отчёт.", "Удалить", go);
   go();
 }
@@ -393,13 +430,14 @@ $("v-emp").addEventListener("click", (ev) => {
   if (d.reg) return register();
   if (d.pick) { S.fileAct = d.pick; $("file").value = ""; return $("file").click(); }
   if (d.linkfor) { S.linkFor = d.linkfor; render(); return $("lnkIn")?.focus(); }
-  if (d.addlink) { const v = $("lnkIn").value.trim(); if (!isLink(v)) return toast("Это не похоже на ссылку"); const it = item(S.char, d.addlink); it.links.push(v); it.n = Math.max(it.n, proofs(it)); S.linkFor = null; return render(); }
+  if (d.addlink) { const p = parseLinks($("lnkIn").value); if (!p.dc.length && !p.links.length) return toast("Ссылок не нашлось"); const it = item(S.char, d.addlink); it.dc.push(...p.dc); it.links.push(...p.links); it.n = Math.max(it.n, proofs(it)); S.linkFor = null; toast(`Добавлено: ${p.dc.length + p.links.length}`); return render(); }
+  if (d.attach) { const it = item(S.char, d.attach); const f = foundFor(S.char, d.attach).filter((m) => !it.dc.some((x) => x.id === m.id)); it.dc.push(...f); it.n = Math.max(it.n, proofs(it)); S.open[S.char + d.attach] = true; toast(`Прикреплено из Discord: ${f.length}`); return render(); }
+  if (d.dcopen) return toast("Откроется сразу в приложении Discord (в демке ссылки выдуманные)");
   if (d.tog) { const k = S.char + d.tog; const it = item(S.char, d.tog); S.open[k] = !(S.open[k] ?? (it.n > 0 || proofs(it) > 0)); return render(); }
   if (d.a) { const it = item(S.char, d.a); it.n = Math.max(0, it.n + Number(d.d)); if (Number(d.d) > 0 && it.n === 1) S.open[S.char + d.a] = true; return render(); }
   if (d.send) return send();
 });
 $("v-emp").addEventListener("change", (ev) => { if (ev.target.id === "rDept") $("rPos").innerHTML = POS[ev.target.value].map((p) => `<option>${esc(p)}</option>`).join(""); });
-$("v-emp").addEventListener("keydown", (ev) => { if (ev.target.id === "lnkIn" && ev.key === "Enter") document.querySelector("[data-addlink]")?.click(); });
 $("v-emp").addEventListener("dragover", (ev) => { if (ev.target.closest("[data-act]")) ev.preventDefault(); });
 $("v-emp").addEventListener("drop", (ev) => { const z = ev.target.closest("[data-act]"); if (!z) return; ev.preventDefault(); addShots(z.dataset.act, ev.dataTransfer.files); });
 $("file").addEventListener("change", (ev) => S.fileAct && addShots(S.fileAct, ev.target.files));
@@ -427,7 +465,7 @@ function register() {
 }
 function send() {
   const me = emp(S.char), items = {};
-  for (const [id, it] of Object.entries(D(me.id))) if (it.n) items[id] = { n: it.n, shots: [...it.shots], links: [...it.links] };
+  for (const [id, it] of Object.entries(D(me.id))) if (it.n) items[id] = { n: it.n, shots: [...it.shots], links: [...it.links], dc: [...(it.dc || [])] };
   if (!Object.keys(items).length) return toast("Отметьте хотя бы одно действие");
   S.subs = S.subs.filter((s) => !(s.emp === me.id && s.status !== "ok"));
   S.subs.push({ id: nextId++, org: me.org, emp: me.id, src: "форма", at: new Date(), status: "new", items });
@@ -469,6 +507,7 @@ function problems(q) {
   const e = emp(q.emp), out = [];
   if (e.pending) out.push(e.from ? `Переход из ${ORGS[e.from].name} — подтвердите перевод` : "Новый сотрудник — его ещё нет в списке, проверьте, что он в отделе");
   for (const [id, it] of Object.entries(q.items)) if (q.src === "форма" && proofs(it) < it.n) out.push(`${act(e, id)[1]}: указано ${it.n}, доказательств ${proofs(it)}`);
+  for (const [id, it] of Object.entries(q.items)) { const del = (it.dc || []).filter((m) => m.deleted).length; if (S.bot && del) out.push(`${act(e, id)[1]}: ${del} сообщ. удалено в Discord`); }
   if (q.stated != null && q.stated !== pts(e, q.items)) out.push(`Сотрудник посчитал ${ball(q.stated)}, по действиям выходит ${pts(e, q.items)}`);
   if (q.unknown?.length) out.push("Есть неузнанные пункты — выберите, что это");
   return out;
@@ -485,6 +524,7 @@ function confirmModal(title, text, label, fn, danger = true) {
   $("modal").classList.remove("hide");
 }
 function closeModal() { $("modal").classList.add("hide"); S.modalFn = null; }
+$("modal").addEventListener("change", (ev) => { const c = ev.target.dataset?.ch; if (c != null) { S.chmap[c] = ev.target.value; toast(`#${c} → ${ev.target.selectedOptions[0].text}`); } });
 $("modal").addEventListener("click", (ev) => {
   if (ev.target.id === "modal" || ev.target.closest("[data-mclose]")) return closeModal();
   if (ev.target.closest("[data-mok]")) return S.modalFn && S.modalFn();
@@ -527,7 +567,7 @@ function detail() {
     const it = q.items[id], sh = it.shots, max = sh.length > 6 ? 5 : 6;
     return `<div class="ahd"><h3>${esc(name)}</h3><span class="k">${it.n} × ${p}</span><span class="bpill">${ball(it.n * p)}</span></div>
       ${sh.length ? `<div class="thumbs">${sh.slice(0, max).map((u) => `<button class="tile" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""></button>`).join("")}${sh.length > max ? `<button class="tile more" data-zoom="${esc(sh[max])}">+${sh.length - max}</button>` : ""}</div>` : ""}
-      ${it.links.length ? `<div class="lnk">${ico("link")}<span>ссылок на доказательства: ${it.links.length}</span></div>` : ""}${!proofs(it) ? `<div class="cap" style="color:var(--warn)">Без доказательств</div>` : ""}`;
+      ${dcEvidence(it.dc, false)}${it.links.length ? `<div class="lnk">${ico("link")}<span>ссылок на доказательства: ${it.links.length}</span></div>` : ""}${!proofs(it) ? `<div class="cap" style="color:var(--warn)">Без доказательств</div>` : ""}`;
   }).join("");
   const unk = (q.unknown || []).map((u, i) => `<li>«${esc(u.text)}» — ${u.n}. Что это? <select data-u="${q.id}:${i}" style="width:auto;font-size:14px;padding:4px 8px;margin-left:4px" aria-label="Выбрать действие"><option value="">выбрать…</option>${actsOf(e).map((a) => `<option value="${a[0]}">${esc(a[1])}</option>`).join("")}<option value="-">не учитывать</option></select></li>`).join("");
   const warn = pr.length ? `<div class="warnbox" style="margin-top:18px"><div class="row" style="color:var(--warn)">${ico("warn")}<b>Проверьте перед решением</b></div><ul style="margin:6px 0 0;padding-left:22px">${pr.filter((p) => !p.startsWith("Есть неузнанные")).map((p) => `<li>${esc(p)}</li>`).join("")}${unk}</ul></div>` : "";
@@ -548,7 +588,8 @@ function renderLead() {
   const miss = missingList();
   $("v-lead").innerHTML = `<div class="row" style="margin-bottom:16px;align-items:flex-end"><div><h1>Еженедельники</h1><div class="cap" style="font-size:14px">${ORGS.lssd.name} · ${ORGS.lssd.full}</div></div><span class="sp"></span>
       <div class="seg" style="margin:0"><button data-wk="1" aria-label="Предыдущая неделя">${ico("left")}</button><span style="padding:7px 10px" class="mono">${WEEK}</span><button data-wk="1" aria-label="Следующая неделя">${ico("right")}</button></div>
-      <button class="btn" data-dc="1">${ico("discord")} Из Discord</button><button class="btn p" data-all="1" ${clean.length ? "" : "disabled"}>Принять без замечаний · ${clean.length}</button></div>
+      ${S.bot ? `<button class="btn" data-chans="1">${ico("discord")} Каналы</button>` : ""}<button class="btn" data-dc="1">${ico("discord")} Из Discord</button><button class="btn p" data-all="1" ${clean.length ? "" : "disabled"}>Принять без замечаний · ${clean.length}</button></div>
+    <div class="nest row" style="margin-bottom:14px;flex-wrap:nowrap;gap:10px"><span style="color:#aab3ff">${ico("discord")}</span><span class="cap" style="font-size:13.5px;color:var(--ink)">${S.bot ? "С ботом: бот читает каналы отчётности фракции, скрины из сообщений Discord видны прямо здесь. Удалённое сообщение помечается." : "Без бота: ссылки на сообщения Discord открываются сразу в приложении Discord, без браузера. Скринов здесь нет — только в Discord."}</span></div>
     <div class="q2"><div class="card list">
       <div style="position:relative"><span style="position:absolute;left:12px;top:12px;color:var(--mut)">${ico("search")}</span><input id="lsearch" placeholder="Поиск сотрудника" value="${esc(S.q || "")}" style="padding-left:38px"></div>
       <div class="seg" style="margin:10px 0;width:100%;display:grid;grid-template-columns:repeat(3,1fr)">${[["new", "Новые"], ["ok", "Принятые"], ["back", "Возвращ."]].map(([k, l]) => `<button class="${S.filter === k ? "on" : ""}" data-f="${k}" style="justify-content:center;padding:7px 4px">${l} ${n(k)}</button>`).join("")}</div>
@@ -567,6 +608,10 @@ $("v-lead").addEventListener("click", async (ev) => {
   if (d.zoom) return zoom(d.zoom);
   if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast("Паспорт " + d.copy + " скопирован"); } catch { toast("Паспорт: " + d.copy); } return; }
   if (d.wk) return toast("В демке показана одна неделя");
+  if (d.dcopen) return toast("Откроется сразу в приложении Discord (в демке ссылки выдуманные)");
+  if (d.chans) { $("modal").innerHTML = `<div class="card" style="width:min(560px,100%)"><h2>Каналы отчётности → действия</h2><p class="cap" style="font-size:14px">Один раз: какой канал Discord к какому действию относится. Бот ищет там сообщения сотрудника за неделю.</p>
+      <table><tbody>${CHANNELS.map(([ch]) => `<tr><td>${ico("discord")} <b>#${esc(ch)}</b></td><td><select data-ch="${esc(ch)}" style="font-size:14px;padding:6px 8px">${Object.values(ORGS.lssd.depts).flatMap((dp) => dp.acts.map((a) => `<option value="${a[0]}" ${S.chmap[ch] === a[0] ? "selected" : ""}>${esc(dp.name)} · ${esc(a[1])}</option>`)).join("")}<option value="" ${S.chmap[ch] ? "" : "selected"}>не учитывать</option></select></td></tr>`).join("")}</tbody></table>
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn p" data-mclose="1">Готово</button></div></div>`; $("modal").classList.remove("hide"); return; }
   if (d.sel) { S.sel = d.sel.startsWith("m:") ? d.sel : Number(d.sel); S.ret = null; return render(); }
   if (d.f) { S.filter = d.f; S.sel = null; S.ret = null; return render(); }
   if (d.dc) { $("modal").innerHTML = `<div class="card"><h2>Отчёт из Discord</h2><p class="cap" style="font-size:14px">Для тех, кто по старинке написал в канал: скопируйте сообщение и вставьте сюда — оно встанет в ту же очередь.</p><textarea id="paste" rows="9" placeholder="Текст сообщения"></textarea><div class="row" style="margin-top:12px"><button class="btn s" data-ex="1">Подставить пример</button><span class="sp"></span><button class="btn" data-mclose="1">Отмена</button><button class="btn p" data-parse="1">Разобрать</button></div></div>`; $("modal").classList.remove("hide"); return $("paste").focus(); }
@@ -682,6 +727,7 @@ function view() { const h = location.hash.slice(1); return VIEWS.some((v) => v[0
 function render() {
   const cur = view();
   const nLead = lssdSubs().filter((s) => s.status === "new").length, nAdm = Object.values(S.premium).filter((p) => p.status === "sent").length;
+  $("mode").innerHTML = `<span class="cap" style="padding:0 6px">Доказательства:</span><button class="${S.bot ? "" : "on"}" data-bot="0">Без бота</button><button class="${S.bot ? "on" : ""}" data-bot="1">${ico("discord")} С ботом</button>`;
   $("tabs").innerHTML = VIEWS.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "lead" && nLead ? `<span class="cnt">${nLead}</span>` : ""}${k === "admin" && nAdm ? `<span class="cnt">${nAdm}</span>` : ""}</a>`).join("");
   const [, title, hint] = TOUR[S.tour];
   $("tour").style.setProperty("--p", ((S.tour + 1) / TOUR.length) * 100 + "%");
@@ -698,6 +744,7 @@ $("tour").addEventListener("click", (ev) => {
   if (view() !== target) location.hash = target; else render();
   window.scrollTo({ top: 0 });
 });
+$("mode").addEventListener("click", (ev) => { const b = ev.target.closest("[data-bot]"); if (!b) return; S.bot = b.dataset.bot === "1"; toast(S.bot ? "Режим с ботом: скрины из Discord видны в Payout" : "Режим без бота: ссылки открываются в приложении Discord"); render(); });
 function zoom(u) { const lb = $("lb"); lb.querySelector("img").src = u; lb.classList.remove("hide"); }
 $("lb").addEventListener("click", () => $("lb").classList.add("hide"));
 window.addEventListener("hashchange", () => { render(); window.scrollTo({ top: 0 }); });

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAccess } from "@/access";
 import { loadReview, rpc, type PayoutReview } from "@/cloud/api";
 import { useCloud } from "@/cloud/session";
-import { Button, Card, Modal } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { cn, money } from "@/lib/format";
 
 const dt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
@@ -59,26 +59,26 @@ export function ReviewPanel({ start, total, members }: { start: string; total: n
   const changed = r && r.status !== "returned" && Math.round(r.total) !== Math.round(total);
 
   const tone = !r
-    ? { icon: <Send size={18} />, color: "text-muted", title: "Отчёт ещё не отправлен на проверку", sub: "Когда начисления готовы — отправьте отчёт админам сервера." }
+    ? { icon: <Send size={14} />, color: "text-muted", title: "Черновик · не отправлен админам", sub: "Когда начисления готовы — отправьте отчёт админам сервера." }
     : r.status === "submitted"
-      ? { icon: <Clock size={18} />, color: "text-warn", title: "На проверке у админов", sub: `Отправлен ${dt(r.submitted_at)} · ${money(r.total)} · ${r.members} чел.` }
+      ? { icon: <Clock size={14} />, color: "text-warn", title: "На проверке у админов", sub: `Отправлен ${dt(r.submitted_at)} · ${money(r.total)} · ${r.members} чел.` }
       : r.status === "approved"
         ? {
-            icon: <CheckCircle2 size={18} />,
+            icon: <CheckCircle2 size={14} />,
             color: "text-good",
             title: r.external ? "Одобрен вне приложения" : "Одобрен админом",
             sub: `${dt(r.decided_at)} · ${money(r.total)} · ${r.members} чел.${r.external ? " · отметило руководство" : ""}`,
           }
-        : { icon: <Undo2 size={18} />, color: "text-bad", title: "Возвращён на доработку", sub: `${dt(r.decided_at)}` };
+        : { icon: <Undo2 size={14} />, color: "text-bad", title: "Возвращён на доработку", sub: `${dt(r.decided_at)}` };
 
   return (
-    <Card className="mb-5 p-4">
+    <div className="relative border-t border-white/[0.06] bg-black/15 px-5 py-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className={cn("grid size-9 place-items-center rounded-xl bg-white/[0.05]", tone.color)}>{tone.icon}</div>
-        <div className="min-w-0 flex-1">
-          <div className={cn("font-semibold", tone.color)}>{tone.title}</div>
-          <div className="text-xs text-muted">{tone.sub}</div>
-        </div>
+        <span className={cn("inline-flex items-center gap-2 rounded-full border border-current/25 bg-current/10 px-3 py-1 text-[13px] font-semibold", tone.color)}>
+          {tone.icon}
+          {tone.title}
+        </span>
+        <div className="min-w-0 flex-1 text-xs text-muted">{tone.sub}</div>
         {manager && (!r || r.status !== "submitted") && (
           <Button variant={!r || r.status === "returned" || changed ? "primary" : "ghost"} disabled={busy || !members} onClick={submit}>
             <Send size={15} /> {r ? "Отправить заново" : "Отправить на проверку"}
@@ -150,6 +150,6 @@ export function ReviewPanel({ start, total, members }: { start: string; total: n
           className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm outline-none placeholder:text-faint focus:border-accent/50"
         />
       </Modal>
-    </Card>
+    </div>
   );
 }

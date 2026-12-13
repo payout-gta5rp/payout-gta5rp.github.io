@@ -25,6 +25,8 @@
   --color-good: #34d399;
   --color-warn: #fbbf24;
   --color-bad: #fb7185;
+  /* Итоговые суммы (фонд премий) */
+  --color-result: #2dd4bf;
 
   --radius-xl2: 1.25rem;
   --shadow-glow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent), 0 8px 40px -8px color-mix(in srgb, var(--color-accent) 45%, transparent);

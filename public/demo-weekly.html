@@ -3,132 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Еженедельники без Discord — демо Payout</title>
+<title>Еженедельники — демо Payout</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#06070b;--p1:#10131c;--p2:#151925;--line:rgb(255 255 255/.07);--ink:#eef0f6;--ink2:#b4bacb;--mut:#7d859a;--faint:#4c5368;--acc:#8b6cff;--acc2:#22d3ee;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;--dc:#5865f2}
+:root{color-scheme:dark;--bg:#09090B;--menu:#0E0E11;--card:#141417;--nest:#1C1C21;--hov:#242429;--bd:#2D2D35;--ink:#FAFAFA;--mut:#A1A1AA;--faint:#71717A;--act:#7C3AED;--act2:#8B5CF6;--res:#2DD4BF;--good:#34D399;--warn:#FBBF24;--bad:#FB7185;--info:#60A5FA;--dc:#5865F2}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(50rem 30rem at 0% -10%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%),radial-gradient(40rem 28rem at 100% 0%,color-mix(in srgb,var(--acc2) 9%,transparent),transparent 70%);background-attachment:fixed;min-height:100vh}
-.wrap{max-width:1180px;margin:0 auto;padding:16px max(4vw,16px) 48px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:14px}
-.mark{display:flex;align-items:center;gap:10px;font-weight:600}
-.mark i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-style:normal;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
-.mark small{display:block;color:var(--mut);font-weight:400;font-size:12px}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgb(255 255 255/.03);margin-left:auto}
-.tabs a{padding:8px 12px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}
-.tabs a.on{background:rgb(255 255 255/.08);color:var(--ink)}
-.tabs b{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:11px}
-.tour{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;margin-bottom:22px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);background:color-mix(in srgb,var(--acc) 8%,var(--p1))}
-.tour .steps{display:flex;gap:6px;flex-wrap:wrap}
-.tour .st{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:rgb(255 255 255/.06);color:var(--mut);cursor:pointer;border:0}
-.tour .st.on{background:var(--acc);color:#fff}
-.tour .st.past{background:color-mix(in srgb,var(--acc) 30%,transparent);color:#fff}
-.tour .tx{flex:1 1 300px}
-.tour .tx b{display:block}
-.tour .tx span{font-size:13.5px;color:var(--ink2)}
-h1{font-size:clamp(26px,3.4vw,36px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-.sub{color:var(--mut);margin:0 0 20px;max-width:75ch}
-.note{font-size:13px;color:var(--faint)}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
-.card{background:color-mix(in srgb,var(--p1) 88%,transparent);border:1px solid var(--line);border-radius:18px;padding:18px}
-.card h2{font-size:15px;margin:0 0 12px;font-weight:600}
-.card+.card{margin-top:14px}
-label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px}
-input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:rgb(255 255 255/.04);border:1px solid rgb(255 255 255/.1);border-radius:12px;padding:10px 12px;outline:none;width:100%}
-select option{background:#151925}
-input:focus,textarea:focus,select:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
-textarea{resize:vertical;font-size:14px;font-family:"Geist Mono",monospace}
-button{font:inherit;cursor:pointer;border:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:12px;font-weight:600;font-size:14px;background:rgb(255 255 255/.06);color:var(--ink);border:1px solid rgb(255 255 255/.08)}
-.btn:hover{background:rgb(255 255 255/.1)}
-.btn.p{background:linear-gradient(135deg,var(--acc),#6d5cf0);border-color:transparent;color:#fff;box-shadow:0 8px 30px -10px var(--acc)}
-.btn.g{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good);border-color:color-mix(in srgb,var(--good) 30%,transparent)}
-.btn.r{background:transparent;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
-.btn.dc{background:var(--dc);color:#fff;border-color:transparent}
-.btn.s{min-height:34px;padding:0 12px;font-size:13px}
-.btn:disabled{opacity:.4;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ava{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;font-size:12px;font-weight:700;flex:none}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:500;white-space:nowrap}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--nest);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--act2)}
+select option{background:var(--nest)}
+textarea{resize:vertical}
 .mono{font-family:"Geist Mono",monospace;font-variant-numeric:tabular-nums}
-.sub2{font-size:13px;color:var(--mut)}
-.warn{color:var(--warn);font-size:13px;margin-top:4px}
-.ok{margin-top:12px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--good) 10%,transparent);border:1px solid color-mix(in srgb,var(--good) 25%,transparent);color:var(--good);font-size:14px}
-.bad{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 10%,transparent);border:1px solid color-mix(in srgb,var(--bad) 25%,transparent);color:var(--bad);font-size:14px}
-.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.ch{text-align:left;padding:14px;border-radius:14px;background:rgb(255 255 255/.03);border:1px solid var(--line);color:var(--ink)}
-.ch.on{border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:color-mix(in srgb,var(--acc) 8%,transparent)}
-.act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.act .nm{font-weight:500}
-.act .pt{font-size:12px;color:var(--mut)}
-.step{display:flex;align-items:center;border:1px solid rgb(255 255 255/.1);border-radius:12px;overflow:hidden}
-.step button{width:42px;height:42px;background:rgb(255 255 255/.04);color:var(--ink);font-size:18px}
-.step button:hover{background:rgb(255 255 255/.1)}
-.step input{width:56px;border:0;border-radius:0;text-align:center;padding:0;height:42px;background:transparent;font-family:"Geist Mono",monospace}
-.ev{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.drop{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:10px;border:1px dashed rgb(255 255 255/.18);color:var(--acc2);font-size:13px;cursor:pointer;background:none}
-.drop:hover,.drop.over{border-color:var(--acc2);background:color-mix(in srgb,var(--acc2) 8%,transparent)}
-.th{position:relative;width:64px;height:44px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;background:#000;flex:none}
-.th img{width:100%;height:100%;object-fit:cover;display:block}
-.th .x{position:absolute;top:1px;right:1px;width:18px;height:18px;border-radius:50%;background:rgb(0 0 0/.7);color:#fff;font-size:11px;line-height:18px;text-align:center}
-.total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
-.total .v{font-size:clamp(30px,4vw,40px);font-weight:600;letter-spacing:-.02em}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:16px}
-.stat{padding:12px 14px;border-radius:14px;background:rgb(255 255 255/.03);border:1px solid var(--line)}
-.stat .v{font-size:24px;font-weight:600}
-.stat .l{font-size:12px;color:var(--mut)}
-.q{padding:14px;border-radius:14px;background:rgb(255 255 255/.025);border:1px solid var(--line);margin-bottom:10px}
-.q.done{opacity:.6}
-.q table,.t{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
-.q td,.t td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
-.t th{text-align:left;font-size:12px;font-weight:500;color:var(--mut);padding:6px 0}
-td.n,th.n{text-align:right;white-space:nowrap;font-family:"Geist Mono",monospace;padding-left:10px}
-.unk{margin-top:8px;padding:10px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--warn) 45%,transparent)}
-.unk select{font-size:14px;padding:6px 8px;width:auto;max-width:100%}
-pre.doc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.65 "Geist Mono",monospace;color:var(--ink2);background:rgb(255 255 255/.03);border:1px solid var(--line);border-radius:12px;padding:14px}
-.flash{animation:fl 1.6s ease-out}
-@keyframes fl{from{background:color-mix(in srgb,var(--good) 25%,transparent)}to{background:transparent}}
-@media(prefers-reduced-motion:reduce){.flash{animation:none}}
 .hide{display:none!important}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:var(--p2);border:1px solid var(--line);box-shadow:0 10px 40px rgb(0 0 0/.5);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.wrap{max-width:1320px;margin:0 auto;padding:16px 32px 40px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-bottom:14px}
+.brand{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.brand small{display:block;font-size:12px;font-weight:500;color:var(--act2);letter-spacing:.02em}
+.seg{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:12px;background:var(--menu);margin-left:auto}
+.seg a,.seg button{padding:7px 12px;border-radius:9px;color:var(--mut);text-decoration:none;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.seg a.on,.seg button.on{background:var(--hov);color:var(--ink)}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--act);color:#fff;font-size:11px;font-weight:600}
+.tour{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;margin-bottom:22px;border-radius:16px;background:var(--card);border:1px solid var(--bd);position:relative;overflow:hidden}
+.tour::before{content:"";position:absolute;left:0;top:0;height:2px;width:var(--p,0%);background:var(--res);transition:width .3s}
+.tour .steps{display:flex;gap:6px}
+.tour .st{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--nest);color:var(--mut)}
+.tour .st.on{background:var(--act);color:#fff}
+.tour .st.past{background:color-mix(in srgb,var(--act) 35%,var(--nest));color:#fff}
+.tour .tx{flex:1 1 320px}
+.tour .tx b{display:block;font-size:15px}
+.tour .tx span{color:var(--mut);font-size:13.5px}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px;font-weight:700}
+h2{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
+h3{font-size:16px;margin:0;font-weight:600}
+.cap{color:var(--mut);font-size:13px}
+.lead{color:var(--mut);margin:0 0 18px;max-width:80ch}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px}
+.nest{background:var(--nest);border-radius:12px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;font-weight:600;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--bd);white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.p{background:var(--act);border-color:var(--act);color:#fff}
+.btn.p:hover{background:var(--act2)}
+.btn.dc{background:var(--dc);border-color:var(--dc);color:#fff}
+.btn.big{min-height:52px;font-size:16px;width:100%}
+.btn.s{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:disabled:hover{background:transparent}
+.btn.p:disabled:hover{background:var(--act)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:500;white-space:nowrap;line-height:18px}
+.pill svg{width:13px;height:13px;flex:none}
+.ava{display:grid;place-items:center;border-radius:50%;font-weight:700;flex:none;color:#18181b}
+.ico{width:16px;height:16px;flex:none}
+.warnbox{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--warn) 9%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.warnbox b{color:var(--warn)}
+.warnbox li{margin:4px 0}
+.badbox{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--bad) 9%,transparent);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.okbox{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--good) 9%,transparent);border:1px solid color-mix(in srgb,var(--good) 30%,transparent);color:var(--good)}
+/* сотрудник */
+.empGrid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;align-items:start}
+.phone{width:100%;max-width:400px;height:780px;border:1px solid var(--bd);border-radius:32px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 80px -30px rgb(124 58 237/.35)}
+.ph-scroll{flex:1;overflow-y:auto;padding:16px}
+.ph-head{display:flex;align-items:center;gap:8px;padding:14px 16px 0}
+.ph-foot{padding:12px 16px 16px;border-top:1px solid var(--bd);background:var(--menu)}
+.explain{display:grid;gap:12px}
+.explain .card{padding:18px 20px}
+.explain .card.on{border-color:color-mix(in srgb,var(--act2) 55%,var(--bd))}
+.explain h3{color:#c4b5fd}
+.chc{display:block;width:100%;text-align:left;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--bd);margin-bottom:10px}
+.chc:hover{background:var(--nest)}
+.arow{border-radius:12px;background:var(--card);border:1px solid var(--bd);margin-bottom:8px}
+.arow .hd{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px}
+.arow .nm{font-weight:600;font-size:15px}
+.arow .pt{font-size:12.5px;color:var(--mut)}
+.stp{display:flex;align-items:center;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--nest)}
+.stp button{width:44px;height:44px;font-size:20px;display:grid;place-items:center}
+.stp button.plus{background:var(--act);color:#fff}
+.stp button:hover{background:var(--hov)}
+.stp button.plus:hover{background:var(--act2)}
+.stp span{min-width:34px;text-align:center;font-family:"Geist Mono",monospace;font-weight:600;font-size:16px}
+.chev{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--mut)}
+.chev:hover{background:var(--hov)}
+.body{padding:0 14px 14px}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000;padding:0}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgb(0 0 0/.65);display:grid;place-items:center;font-size:13px;color:#fff}
+.tile.add{border:1.5px dashed var(--bd);background:transparent;display:grid;place-items:center;color:var(--mut);font-size:22px}
+.tile.add:hover{border-color:var(--act2);color:var(--ink)}
+.tile.more{display:grid;place-items:center;background:var(--hov);font-weight:600}
+.lnk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--nest);font-size:13px;margin-top:8px;overflow:hidden}
+.lnk span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--info)}
+.total{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.total b{font-size:16px}
+.score{padding:2px 10px;border-radius:8px;background:color-mix(in srgb,var(--res) 18%,transparent);color:var(--res);font:700 20px "Geist Mono",monospace}
+/* очередь */
+.q2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.list{padding:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+.li{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border-radius:12px;border:1px solid transparent}
+.li:hover{background:var(--nest)}
+.li.on{background:color-mix(in srgb,var(--act) 85%,#000);color:#fff}
+.li.on .cap{color:#ddd6fe}
+.li .r{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:"Geist Mono",monospace;font-weight:600}
+.sec{font-size:13px;color:var(--mut);padding:14px 10px 6px;border-top:1px solid var(--bd);margin-top:8px}
+.det{padding:24px}
+.ahd{display:flex;align-items:center;gap:12px;margin:18px 0 10px}
+.ahd .k{margin-left:auto;color:var(--mut);font-family:"Geist Mono",monospace}
+.bpill{padding:3px 10px;border-radius:8px;border:1px solid var(--bd);font-size:13px;white-space:nowrap}
+.hr{height:1px;background:var(--bd);margin:18px 0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:var(--nest)}
+.kpi .ic{width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);display:grid;place-items:center;color:var(--act2)}
+.kpi .v{font:700 28px/1.1 Geist,sans-serif;letter-spacing:-.02em}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:500;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--bd)}
+td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th.n,td.n{text-align:right;white-space:nowrap;font-family:"Geist Mono",monospace}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--nest)}
+pre.doc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.65 Geist,sans-serif;color:var(--ink);background:var(--nest);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.stepsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.stepsList div{padding:12px;border-radius:12px;background:var(--nest);font-size:13px}
+.stepsList b{display:block;color:var(--act2);font-family:"Geist Mono",monospace;margin-bottom:2px}
+.modal{position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.7);display:grid;place-items:center;padding:16px}
+.modal .card{width:min(520px,100%);max-height:85vh;overflow-y:auto}
+.lb{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.88);display:grid;place-items:center;padding:20px}
+.lb img{max-width:min(1000px,100%);max-height:86vh;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:var(--hov);border:1px solid var(--bd);box-shadow:0 10px 40px rgb(0 0 0/.5);opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90vw}
 .toast.on{opacity:1}
-.lb{position:fixed;inset:0;z-index:15;background:rgb(0 0 0/.85);display:grid;place-items:center;padding:20px}
-.lb img{max-width:min(960px,100%);max-height:85vh;border-radius:12px}
-.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
-.phase>div{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgb(255 255 255/.025)}
-.sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
-.sw input{width:18px;height:18px;accent-color:var(--acc)}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.tabs{margin-left:0;width:100%;display:grid;grid-template-columns:1fr 1fr}.tabs a{text-align:center;padding:8px 6px;font-size:13px;white-space:normal}}
+.kbd{font:600 11px "Geist Mono",monospace;padding:1px 6px;border-radius:6px;border:1px solid var(--bd);color:var(--mut)}
+@media(max-width:1000px){.empGrid{grid-template-columns:minmax(0,1fr)}.explain{order:-1}.q2{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:none}}
+@media(max-width:640px){.wrap{padding:12px 16px 32px}h1{font-size:26px}h2{font-size:20px}.seg{margin-left:0;width:100%;display:grid;grid-template-columns:1fr 1fr}.seg a{justify-content:center;white-space:normal;text-align:center}.phone{height:auto;border:0;border-radius:0;box-shadow:none;max-width:none;overflow:visible}.ph-scroll{padding:12px 0;overflow:visible}.ph-head{padding:12px 0 0}.ph-foot{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px}.explain{display:none}.kpis{grid-template-columns:minmax(0,1fr)}.det{padding:16px}.tour .tx{flex-basis:100%}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="mark"><i>P</i><div>Payout <small>еженедельники без Discord · демо</small></div></div>
-    <nav class="tabs" id="tabs"></nav>
+    <div class="brand">Payout<small>ДЕМО / ЕЖЕНЕДЕЛЬНИКИ</small></div>
+    <nav class="seg" id="tabs"></nav>
   </div>
   <div class="tour" id="tour"></div>
   <section id="v-emp"></section>
   <section id="v-lead" class="hide"></section>
   <section id="v-sums" class="hide"></section>
   <section id="v-admin" class="hide"></section>
-  <p class="note" style="margin-top:28px">Демо на выдуманных людях, действиях и суммах. Вход через Discord здесь нарисованный, ничего не сохраняется и никуда не отправляется — перезагрузка страницы начинает показ заново.</p>
+  <p class="cap" style="margin-top:28px">Демо на выдуманных людях, действиях и суммах. Вход через Discord нарисованный, ничего не сохраняется и никуда не отправляется — перезагрузка начинает показ заново.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="lb hide" id="lb"><img alt="Доказательство"></div>
+<div class="modal hide" id="modal"></div>
 <input type="file" id="file" accept="image/*" multiple class="hide">
 <script>
 {
 const ORGS = {
-  lssd: { name: "LSSD", full: "Sheriff Department", color: "#d4a94c", price: 2000, live: true, depts: {
-    OFF: { name: "Офис шерифа", color: "#d4a94c", fixed: true, acts: [
+  lssd: { name: "LSSD", full: "Офис шерифа", color: "#D4A853", price: 2000, live: true, depts: {
+    OFF: { name: "Офис шерифа", color: "#D4A853", fixed: true, acts: [
       ["meet", "Проведено собраний", 2, /собран/],
       ["audit", "Проверки отделов", 3, /проверк.*отдел/],
     ]},
-    SEB: { name: "SEB", color: "#f59e0b", acts: [
+    SEB: { name: "SEB", color: "#FBBF24", acts: [
       ["hire", "Принято людей", 3, /принят/],
       ["fire", "Уволено людей", 1, /уволен/],
       ["theft", "Угоны", 2, /угон/],
@@ -138,18 +175,18 @@ const ORGS = {
       ["block", "Перекрытия", 3, /перекрыт/],
       ["raid", "Рейды", 5, /рейд/],
     ]},
-    ASD: { name: "ASD", color: "#22d3ee", acts: [
+    ASD: { name: "ASD", color: "#2DD4BF", acts: [
       ["truck", "Проверка лицензий дальнобойщика", 2, /дальнобой/],
       ["hunt", "Проверка лицензий охоты и рыбалки", 2, /охот|рыбал/],
       ["sup", "Поставки", 3, /поставк/],
     ]},
-    IAD: { name: "IAD", color: "#fb7185", acts: [
+    IAD: { name: "IAD", color: "#F9A8D4", acts: [
       ["disc", "Дисциплинарные взыскания", 4, /взыскан|дисциплин/],
       ["inv", "Служебные проверки", 6, /служебн|расследован/],
     ]},
   }},
-  ems: { name: "EMS", full: "Emergency Medical Services", color: "#f43f5e", price: 1800, live: true, depts: {
-    MED: { name: "Больница", color: "#f43f5e", acts: [
+  ems: { name: "EMS", full: "Медицинская служба", color: "#FB7185", price: 1800, live: true, depts: {
+    MED: { name: "Больница", color: "#FB7185", acts: [
       ["heal", "Вылечено пациентов", 1, /вылеч|лечен/],
       ["call", "Выезды на вызовы", 2, /выезд|вызов/],
       ["lect", "Проведено лекций", 4, /лекци/],
@@ -159,10 +196,9 @@ const ORGS = {
 const RATES = { "Шериф": 250000, "Заместитель шерифа": 200000 };
 const POS = { OFF: ["Шериф", "Заместитель шерифа"], SEB: ["Начальник отдела", "Сотрудник"], ASD: ["Заместитель начальника", "Сотрудник"], IAD: ["Начальник отдела", "Сотрудник"], MED: ["Врач", "Фельдшер"] };
 const OTHER = [
-  ["LSPD", "Police Department", "#60a5fa", 41, 0, null],
-  ["SANG", "National Guard", "#84cc16", 33, 0, null],
-  ["GOV", "Правительство", "#a78bfa", 18, 0, null],
-  ["FIB", "Federal Investigation Bureau", "#94a3b8", 22, 0, null],
+  ["LSPD", "Полиция", "#528BFF", 41],
+  ["SANG", "Нацгвардия", "#92B56C", 33],
+  ["GOV", "Правительство", "#A78BFA", 18],
 ];
 
 const ME = "nightowl";
@@ -190,8 +226,26 @@ const ball = (n) => { const a = n % 10, b = n % 100; return n + " " + (a === 1 &
 const pts = (e, items) => Object.entries(items).reduce((s, [id, it]) => s + (act(e, id)?.[2] || 0) * (it.n || 0), 0);
 const proofs = (it) => (it.shots?.length || 0) + (it.links?.length || 0);
 const isLink = (t) => /https?:\/\/\S+|discord\.com\/channels/i.test(t);
-const pill = (txt, c) => `<span class="pill" style="background:color-mix(in srgb,${c} 15%,transparent);color:${c}">${esc(txt)}</span>`;
-const ava = (e, size = 36) => { const c = dept(e).color; return `<span class="ava" style="width:${size}px;height:${size}px;background:color-mix(in srgb,${c} 18%,transparent);color:${c}">${initials(e.name)}</span>`; };
+const pill = (txt, c, icon) => `<span class="pill" style="background:color-mix(in srgb,${c} 14%,transparent);color:${c}">${icon ? ico(icon) : ""}${esc(txt)}</span>`;
+const ava = (e, size = 36) => { const c = dept(e).color; return `<span class="ava" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.36)}px;background:color-mix(in srgb,${c} 55%,#fff)">${initials(e.name)}</span>`; };
+const ICONS = {
+  none: '<circle cx="12" cy="12" r="8"/>',
+  draft: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  back: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  warn: '<path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17.5v.5"/>',
+  ok2: '<path d="M2 12.5l4.5 4.5L16 7.5"/><path d="M11 16l1 1 9.5-9.5"/>',
+  link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+  left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M5 9l7 7 7-7"/>', up: '<path d="M5 15l7-7 7 7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
+  chart: '<path d="M6 19V13M12 19V8M18 19V4"/>', coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>', discord: '<path d="M7 8c3-1.5 7-1.5 10 0l1.5 8c-1.5 1.2-3 1.8-4.5 2l-1-1.8c-1 .3-1.5.3-2 .3s-1 0-2-.3L8 18c-1.5-.2-3-.8-4.5-2z"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/>',
+};
+const ico = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const ST = { none: ["не сдан", "#A1A1AA", "none"], draft: ["черновик", "#A1A1AA", "draft"], new: ["на проверке", "#A78BFA", "clock"], ok: ["принят", "#34D399", "ok"], back: ["возвращён", "#FBBF24", "back"], approved: ["одобрен", "#2DD4BF", "ok2"], sent: ["на проверке", "#A78BFA", "clock"], ret: ["возвращён", "#FBBF24", "back"] };
+const stPill = (k, extra = "") => { const [t, c, i] = ST[k]; return pill(t + extra, c, i); };
 const toast = (t) => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 2600); };
 
 let seed = 7;
@@ -213,7 +267,7 @@ const ago = (min) => new Date(Date.now() - min * 60000);
 const hm = (d) => d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 const S = {
-  discord: null, link: "lssd", char: null, draft: {}, regOpen: false,
+  discord: null, link: "lssd", char: null, drafts: {}, open: {}, screen: "login", filter: "new", sel: null,
   subs: [
     { id: 1, org: "lssd", emp: "r5", src: "форма", at: ago(300), status: "new", items: { hunt: { n: 6, shots: shots(6, "Лицензия"), links: [] }, sup: { n: 1, shots: shots(1, "Поставка"), links: [] } } },
     { id: 2, org: "lssd", emp: "r7", src: "Discord", at: ago(190), status: "new", stated: 72, items: { disc: { n: 18, shots: [], links: Array.from({ length: 18 }, (_, i) => "https://discord.com/channels/demo/" + (300 + i)) } } },
@@ -228,115 +282,130 @@ const S = {
 };
 let nextId = 20;
 
-// ── Сотрудник ──
-const LINKS = { lssd: "payout-gta5rp.github.io/#/w/lssd-7f3a", ems: "payout-gta5rp.github.io/#/w/ems-c21d" };
+// ── Сотрудник: экраны телефона ──
+const LINKS = { lssd: "payout-gta5rp.github.io/w/lssd", ems: "payout-gta5rp.github.io/w/ems" };
 const lastSub = (id) => S.subs.filter((s) => s.emp === id).sort((a, b) => b.at - a.at)[0];
-function statusOf(id) {
+const D = (id) => (S.drafts[id] = S.drafts[id] || {});
+const item = (cid, a) => (D(cid)[a] = D(cid)[a] || { n: 0, shots: [], links: [] });
+const filled = (d) => Object.values(d).some((it) => it.n || proofs(it));
+function charStatus(id) {
   const s = lastSub(id), e = emp(id);
-  if (!s) return pill("не сдан", "#7d859a");
-  if (s.status === "new") return pill("на проверке", "#fbbf24");
-  if (s.status === "ok") return pill("принят · +" + pts(e, s.items), "#34d399");
-  return pill("возвращён", "#fb7185");
+  if (s && s.status === "new") return stPill("new");
+  if (s && s.status === "ok") return stPill("ok", " · +" + pts(e, s.items));
+  if (s && s.status === "back") return stPill("back");
+  return filled(D(id)) ? stPill("draft") : stPill("none");
 }
-function renderEmp() {
-  const v = $("v-emp");
-  const linkChips = Object.keys(LINKS).map((k) => `<button class="btn s ${S.link === k ? "p" : ""}" data-link="${k}">${ORGS[k].name}</button>`).join("");
-  if (!S.discord) {
-    v.innerHTML = `<h1>Еженедельник ${ORGS[S.link].name} за ${WEEK}</h1>
-    <p class="sub">У каждой фракции своя ссылка, её закрепляют в своём канале. Сотрудник открывает ссылку и один раз входит через Discord — дальше система знает, кто он, с любого устройства.</p>
-    <div class="card" style="max-width:560px">
-      <div class="sub2">Открыта ссылка фракции</div>
-      <div class="row" style="margin:8px 0 4px">${linkChips}</div>
-      <div class="mono sub2" style="margin-bottom:16px">${LINKS[S.link]}</div>
-      <button class="btn dc" data-login="1" style="width:100%;min-height:48px">Войти через Discord</button>
-      <p class="note" style="margin:10px 0 0">Discord нужен только чтобы узнать человека. Читать каналы и пинговать проверяющих больше не нужно.</p>
-    </div>`;
-    return;
+function openForm(id) {
+  S.char = id; S.link = emp(id).org; S.screen = "form";
+  const s = lastSub(id);
+  if (!filled(D(id)) && s && s.status === "back") for (const [k, it] of Object.entries(s.items)) S.drafts[id][k] = { n: it.n, shots: [...it.shots], links: [...it.links] };
+  if (id === "r3" && !S.presetUsed && !s) { S.presetUsed = true; S.drafts.r3 = { theft: { n: 4, shots: shots(4, "Угон"), links: [] }, air: { n: 2, shots: shots(2, "Аирдроп"), links: [] }, raid: { n: 1, shots: [], links: [] } }; }
+}
+function phone() {
+  const o = ORGS[S.link];
+  if (S.screen === "login" || !S.discord) {
+    return `<div class="ph-scroll" style="display:flex;flex-direction:column;justify-content:center;gap:18px">
+      <div class="brand" style="text-align:center">Payout</div>
+      <div class="card" style="text-align:center"><div class="cap">Еженедельник фракции</div>
+        <div style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${o.color}">${o.name}</div><div>${esc(o.full)}</div>
+        <div class="cap mono" style="margin-top:6px">${WEEK}</div></div>
+      <button class="btn dc big" data-login="1">${ico("discord")} Войти через Discord</button>
+      <p class="cap" style="text-align:center;margin:0">Discord нужен только для входа. Сам отчёт заполняется здесь.</p></div>`;
   }
   const mine = roster.filter((r) => r.discord === ME);
+  const head = (back) => `<div class="ph-head">${back ? `<button class="chev" data-scr="chars" aria-label="Назад">${ico("left")}</button>` : ""}<b style="font-size:15px">Payout</b><span class="sp"></span><span class="ava" style="width:30px;height:30px;font-size:11px;background:#c4b5fd">${ME.slice(0, 2).toUpperCase()}</span></div>`;
+  if (S.screen === "reg") {
+    const first = Object.keys(o.depts)[0];
+    return `${head(true)}<div class="ph-scroll"><h2>Вы впервые в ${o.name}</h2><p class="cap">Укажите персонажа, который состоит в ${o.name}. Руководство подтвердит его вместе с первым еженедельником.</p>
+      <label class="cap" for="rPass">Паспорт персонажа</label><input id="rPass" inputmode="numeric" value="${S.link === "ems" ? "812004" : ""}" style="margin:4px 0 12px">
+      <label class="cap" for="rName">Имя и фамилия</label><input id="rName" value="${S.link === "ems" ? "Nora Vance" : ""}" style="margin:4px 0 12px">
+      <label class="cap" for="rDept">Отдел</label><select id="rDept" style="margin:4px 0 12px">${Object.entries(o.depts).map(([k, d]) => `<option value="${k}">${esc(d.name)}</option>`).join("")}</select>
+      <label class="cap" for="rPos">Должность</label><select id="rPos" style="margin-top:4px">${POS[first].map((p) => `<option>${esc(p)}</option>`).join("")}</select></div>
+      <div class="ph-foot"><button class="btn p big" data-reg="1">Продолжить</button></div>`;
+  }
+  if (S.screen === "form" && S.char) return formScreen(emp(S.char), head);
   const here = mine.find((r) => r.org === S.link);
-  if (!S.char && here) S.char = here.id;
-  const me = S.char && emp(S.char);
-  const chars = mine.map((r) => `<button class="ch ${S.char === r.id ? "on" : ""}" data-char="${r.id}"><div class="row">${ava(r, 32)}<div style="flex:1"><b>${esc(r.name)}</b><div class="sub2">${ORGS[r.org].name} · ${esc(dept(r).name)} · ${esc(r.pos)}</div></div></div><div class="row" style="margin-top:8px">${statusOf(r.id)}${r.pending ? pill("ждёт подтверждения", "#a78bfa") : ""}</div></button>`).join("");
-  const reg = !here ? `<div class="card" style="margin-top:14px;max-width:620px"><h2>Вы впервые во фракции ${ORGS[S.link].name}</h2>
-      <p class="sub2" style="margin:0">Укажите персонажа, который состоит в ${ORGS[S.link].name}. Руководство подтвердит вас вместе с первым еженедельником.</p>
-      <label class="f" for="rPass">Паспорт персонажа</label><input id="rPass" inputmode="numeric" value="${S.link === "ems" ? "812004" : ""}">
-      <label class="f" for="rName">Имя и фамилия</label><input id="rName" value="${S.link === "ems" ? "Nora Vance" : ""}">
-      <div class="row" style="gap:10px"><div style="flex:1 1 160px"><label class="f" for="rDept">Отдел</label><select id="rDept">${Object.entries(ORGS[S.link].depts).map(([k, d]) => `<option value="${k}">${esc(d.name)}</option>`).join("")}</select></div>
-      <div style="flex:1 1 160px"><label class="f" for="rPos">Должность</label><select id="rPos">${POS[Object.keys(ORGS[S.link].depts)[0]].map((p) => `<option>${esc(p)}</option>`).join("")}</select></div></div>
-      <div class="row" style="margin-top:14px"><button class="btn p" data-reg="1">Продолжить</button></div></div>` : "";
-  v.innerHTML = `<h1>Еженедельник за ${WEEK}</h1>
-    <p class="sub">Вы вошли через Discord как <b style="color:var(--ink)">${ME}</b> · <button class="lk" data-logout="1" style="background:none;color:var(--acc2);padding:0">выйти</button>. Ссылка, по которой вы пришли:</p>
-    <div class="row" style="margin:-8px 0 16px">${linkChips}</div>
-    <div class="chars">${chars}</div>${reg}
-    ${me ? `<div class="grid" style="margin-top:16px"><div class="card" id="form">${formHtml(me)}</div><div class="card"><h2>Мои еженедельники</h2>${myList(mine)}</div></div>` : ""}`;
+  const hist = S.subs.filter((s) => mine.some((m) => m.id === s.emp)).sort((a, b) => b.at - a.at);
+  return `${head(false)}<div class="ph-scroll"><h2 style="margin-bottom:4px">Мои персонажи</h2><p class="cap" style="margin-top:0">Неделя ${WEEK}</p>
+    ${mine.map((r) => `<button class="chc" data-char="${r.id}"><div class="row" style="flex-wrap:nowrap">${ava(r, 40)}<div style="flex:1"><b style="font-size:15px">${esc(r.name)}</b><div class="cap">${ORGS[r.org].name} · ${esc(dept(r).name)} · ${esc(r.pos)}</div></div>${ico("right")}</div>
+      <div class="row" style="margin-top:10px">${charStatus(r.id)}${r.pending ? pill("ждёт подтверждения", "#A1A1AA", "user") : ""}</div></button>`).join("")}
+    ${!here ? `<div class="card" style="border-style:dashed"><b>Вы открыли ссылку ${o.name}</b><p class="cap" style="margin:4px 0 12px">У вас ещё нет персонажа в этой фракции.</p><button class="btn p" data-scr="reg">Добавить персонажа</button></div>` : ""}
+    <h3 style="margin:22px 0 10px">Мои еженедельники</h3>
+    ${hist.length ? hist.map((s) => { const e = emp(s.emp); const k = s.status === "new" ? "new" : s.status; return `<div class="nest" style="margin-bottom:8px"><div class="row"><b>${esc(e.name)}</b><span class="cap">${ORGS[e.org].name}</span><span class="sp"></span>${stPill(k)}</div>
+      <div class="cap" style="margin-top:4px">${WEEK} · ${ball(pts(e, s.items))}${s.status === "back" ? `<br><span style="color:var(--warn)">Причина: ${esc(s.reason)}</span>` : ""}</div></div>`; }).join("") : `<p class="cap">Пока ничего не отправлено.</p>`}</div>`;
 }
-function formHtml(me) {
-  const s = lastSub(me.id);
-  const back = s && s.status === "back" ? `<div class="bad">Возвращён руководством: «${esc(s.reason)}». Исправьте и отправьте заново.</div>` : "";
+function formScreen(me, head) {
+  const s = lastSub(me.id), d = D(me.id);
+  const back = s && s.status === "back";
   const rows = actsOf(me).map(([id, name, p]) => {
-    const it = S.draft[id] || { n: 0, shots: [], links: [] };
-    const pr = proofs(it);
-    const th = it.shots.map((u, i) => `<button class="th" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""><span class="x" data-rm="${id}:${i}">×</span></button>`).join("");
-    return `<div class="act" data-act="${id}"><div><div class="nm">${esc(name)}</div><div class="pt">${ball(p)} за каждое${pr ? ` · <span style="color:var(--acc2)">доказательств: ${pr}</span>` : ""}${it.n && pr < it.n ? ` · <span style="color:var(--warn)">доказательств меньше, чем указано</span>` : ""}</div></div>
-      <div class="step"><button data-d="-1" data-a="${id}" aria-label="Меньше">−</button><input data-n="${id}" inputmode="numeric" value="${it.n}" aria-label="${esc(name)}"><button data-d="1" data-a="${id}" aria-label="Больше">+</button></div>
-      <div class="ev">${th}<button class="drop" data-pick="${id}">+ скрин</button><button class="drop" data-lk="${id}">+ ссылка</button>${it.links.length ? `<span class="sub2">ссылок: ${it.links.length}</span>` : ""}</div>
-      ${S.lkOpen === id ? `<textarea class="ev" data-l="${id}" rows="2" placeholder="Ссылки, по одной в строке">${esc(it.links.join("\n"))}</textarea>` : ""}</div>`;
+    const it = d[id] || { n: 0, shots: [], links: [] };
+    const open = S.open[me.id + id] ?? (it.n > 0 || proofs(it) > 0);
+    const body = open ? `<div class="body"><div class="thumbs">${it.shots.map((u, i) => `<button class="tile" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""><span class="x" data-rm="${id}:s:${i}" aria-label="Удалить">×</span></button>`).join("")}<button class="tile add" data-pick="${id}" aria-label="Добавить скрины">+</button></div>
+      ${it.links.map((l, i) => `<div class="lnk">${ico("link")}<span>${esc(l)}</span><button data-rm="${id}:l:${i}" aria-label="Удалить ссылку">×</button></div>`).join("")}
+      ${S.linkFor === id ? `<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="lnkIn" placeholder="https://…" style="font-size:14px;padding:8px 10px"><button class="btn s" data-addlink="${id}">Добавить</button></div>` : `<button class="btn s" data-linkfor="${id}" style="margin-top:8px">${ico("link")} Ссылка</button>`}</div>` : "";
+    return `<div class="arow" data-act="${id}"><div class="hd"><div style="flex:1"><div class="nm">${esc(name)}</div><div class="pt">${ball(p)} за каждое${it.n && proofs(it) < it.n ? ` · <span style="color:var(--warn)">доказательств ${proofs(it)} из ${it.n}</span>` : ""}</div></div>
+      <div class="stp"><button data-d="-1" data-a="${id}" aria-label="Меньше">−</button><span>${it.n}</span><button class="plus" data-d="1" data-a="${id}" aria-label="Больше">+</button></div>
+      <button class="chev" data-tog="${id}" aria-label="Скрины и ссылки">${ico(open ? "up" : "down")}</button></div>${body}</div>`;
   }).join("");
-  return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(me.name)} · ${ORGS[me.org].name} ${esc(dept(me).name)}</h2>${dept(me).fixed ? pill("на ставке — баллы как показатель", "#d4a94c") : ""}</div>${back}
-    <p class="note" style="margin:6px 0 4px">Скрин можно вставить из буфера (Ctrl+V) — он прикрепится к действию, по которому вы нажали последним.</p>${rows}
-    <div class="total"><span class="sub2">Итого за неделю</span><span><span class="v mono">${pts(me, S.draft)}</span> <span class="sub2">баллов</span></span></div>
-    <div class="row" style="margin-top:14px"><button class="btn p" data-send="1">${s && s.status !== "ok" ? "Отправить заново" : "Отправить руководству"}</button>${s && s.status === "new" ? `<span class="sub2">новая версия заменит отправленную</span>` : ""}</div>`;
+  return `${head(true)}<div class="ph-scroll"><h1 style="font-size:26px">Еженедельник</h1><div class="cap">${WEEK} · ${esc(me.name)} · ${esc(dept(me).name)}</div>
+    ${back ? `<div class="warnbox" style="margin-top:12px"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${ico("back")}<div><b>Вернули на доработку</b><div style="font-size:13px">Причина: ${esc(s.reason)}</div></div></div></div>` : ""}
+    ${dept(me).fixed ? `<div class="nest cap" style="margin-top:12px">Вы на ставке — баллы идут как показатель работы.</div>` : ""}
+    <div class="row" style="margin:16px 0 8px"><h3>Действия</h3><span class="sp"></span>${filled(d) ? `<span class="cap row" style="gap:4px">${ico("draft")} черновик сохранён</span>` : ""}</div>${rows}
+    <p class="cap">Скрин можно вставить из буфера (Ctrl+V) — он прикрепится к действию, на которое вы нажали последним.</p></div>
+    <div class="ph-foot"><div class="total"><b>Итого баллов</b><span class="score">${pts(me, d)}</span></div>
+      <button class="btn p big" data-send="1">${back || (s && s.status === "new") ? "Отправить повторно" : "Отправить"}</button></div>`;
 }
-function myList(mine) {
-  const list = S.subs.filter((s) => mine.some((m) => m.id === s.emp)).sort((a, b) => b.at - a.at);
-  if (!list.length) return `<p class="sub2" style="margin:0">Пока ничего не отправлено.</p>`;
-  return list.map((s) => { const e = emp(s.emp); return `<div class="q"><div class="row">${pill(ORGS[e.org].name, ORGS[e.org].color)}<b>${esc(e.name)}</b>${statusOf(e.id)}<span class="sub2" style="margin-left:auto">${hm(s.at)}</span></div>
-    <div class="sub2" style="margin-top:6px">${Object.entries(s.items).map(([id, it]) => `${esc(act(e, id)[1])}: ${it.n}`).join(" · ")} — <b style="color:var(--ink)">${ball(pts(e, s.items))}</b></div>
-    ${s.status === "back" ? `<div class="warn">Что исправить: ${esc(s.reason)}</div>` : ""}${s.status === "ok" ? `<div class="sub2" style="color:var(--good)">Принят — баллы уже в учёте недели</div>` : ""}</div>`; }).join("");
+const STEPS_EMP = [
+  ["Вход по ссылке фракции", "У каждой фракции своя ссылка в канале. Над кнопкой — название фракции. Discord нужен только для входа."],
+  ["Выбор персонажа", "У каждой карточки своя фракция, отдел и статус недели. Новый персонаж — паспорт, имя, отдел и должность."],
+  ["Заполнение за 1–2 минуты", "Первое «+» раскрывает место для скринов и ссылок. Черновик сохраняется сам, итог и кнопка всегда внизу."],
+  ["Повторная отправка и история", "Если отчёт вернули, причина видна сразу, а данные и скрины остаются в форме. В истории — недели, статусы и баллы."],
+];
+function renderEmp() {
+  const cur = !S.discord || S.screen === "login" ? 0 : S.screen === "form" ? (lastSub(S.char)?.status === "back" ? 3 : 2) : 1;
+  $("v-emp").innerHTML = `<div class="empGrid"><div class="phone">${phone()}</div><div class="explain">
+    <div><h1>Сотрудник · телефон</h1><p class="lead" style="margin:0">Так еженедельник выглядит у игрока. Ссылка, по которой он пришёл:</p>
+      <div class="row" style="margin-top:10px">${Object.keys(LINKS).map((k) => `<button class="btn s ${S.link === k ? "p" : ""}" data-link="${k}">${ORGS[k].name}</button>`).join("")}<span class="cap mono">${LINKS[S.link]}</span></div></div>
+    ${STEPS_EMP.map(([t, x], i) => `<div class="card ${i === cur ? "on" : ""}"><h3>${String(i + 1).padStart(2, "0")}&nbsp;&nbsp; ${t}</h3><p class="cap" style="margin:6px 0 0;font-size:14px">${x}</p></div>`).join("")}</div></div>`;
 }
 function addShots(id, files) {
-  const it = S.draft[id] || { n: 0, shots: [], links: [] };
+  const it = item(S.char, id);
   for (const f of files) if (f.type.startsWith("image/")) it.shots.push(URL.createObjectURL(f));
-  it.n = Math.max(it.n, proofs(it));
-  S.draft[id] = it; render();
+  it.n = Math.max(it.n, proofs(it)); S.open[S.char + id] = true; render();
 }
-function loadDraft(id) {
-  const s = lastSub(id);
-  S.draft = {};
-  if (s && s.status !== "ok") for (const [k, it] of Object.entries(s.items)) S.draft[k] = { n: it.n, shots: [...it.shots], links: [...it.links] };
-  if (!s && id === "r3" && !S.presetUsed) { S.presetUsed = true; S.draft = { theft: { n: 4, shots: shots(4, "Угон"), links: [] }, air: { n: 2, shots: shots(2, "Аирдроп"), links: [] }, raid: { n: 1, shots: [], links: [] } }; }
+function removeProof(id, kind, i) {
+  const it = item(S.char, id);
+  const go = () => { (kind === "s" ? it.shots : it.links).splice(i, 1); closeModal(); render(); };
+  if (proofs(it) === 1 && it.n > 0) return confirmModal("Удалить последнее доказательство?", "Без доказательств руководство, скорее всего, вернёт отчёт.", "Удалить", go);
+  go();
 }
 $("v-emp").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button"); const row = ev.target.closest("[data-act]");
-  if (row) S.pasteAct = row.dataset.act;
-  if (!b) return;
+  const row = ev.target.closest("[data-act]"); if (row) S.pasteAct = row.dataset.act;
+  const rm = ev.target.closest("[data-rm]");
+  if (rm) { ev.stopPropagation(); const [id, k, i] = rm.dataset.rm.split(":"); return removeProof(id, k, Number(i)); }
+  const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.rm) { ev.stopPropagation(); const [id, i] = d.rm.split(":"); S.draft[id].shots.splice(Number(i), 1); return render(); }
-  if (ev.target.closest("[data-rm]")) return;
   if (d.zoom) return zoom(d.zoom);
-  if (d.link) { S.link = d.link; const c = roster.find((r) => r.discord === ME && r.org === d.link); S.char = c ? c.id : null; if (c) loadDraft(c.id); return render(); }
-  if (d.login) { S.discord = ME; const c = roster.find((r) => r.discord === ME && r.org === S.link); if (c) { S.char = c.id; loadDraft(c.id); } toast("Вход через Discord: " + ME); return render(); }
-  if (d.logout) { S.discord = null; S.char = null; S.draft = {}; return render(); }
-  if (d.char) { S.char = d.char; S.link = emp(d.char).org; loadDraft(d.char); return render(); }
+  if (d.link) { S.link = d.link; if (S.screen !== "login") S.screen = "chars"; return render(); }
+  if (d.login) { S.discord = ME; S.screen = "chars"; toast("Вход через Discord: " + ME); return render(); }
+  if (d.scr) { S.screen = d.scr; return render(); }
+  if (d.char) { openForm(d.char); return render(); }
   if (d.reg) return register();
   if (d.pick) { S.fileAct = d.pick; $("file").value = ""; return $("file").click(); }
-  if (d.lk) { S.lkOpen = S.lkOpen === d.lk ? null : d.lk; return render(); }
-  if (d.a) { const it = S.draft[d.a] || { n: 0, shots: [], links: [] }; it.n = Math.max(0, it.n + Number(d.d)); S.draft[d.a] = it; return render(); }
+  if (d.linkfor) { S.linkFor = d.linkfor; render(); return $("lnkIn")?.focus(); }
+  if (d.addlink) { const v = $("lnkIn").value.trim(); if (!isLink(v)) return toast("Это не похоже на ссылку"); const it = item(S.char, d.addlink); it.links.push(v); it.n = Math.max(it.n, proofs(it)); S.linkFor = null; return render(); }
+  if (d.tog) { const k = S.char + d.tog; const it = item(S.char, d.tog); S.open[k] = !(S.open[k] ?? (it.n > 0 || proofs(it) > 0)); return render(); }
+  if (d.a) { const it = item(S.char, d.a); it.n = Math.max(0, it.n + Number(d.d)); if (Number(d.d) > 0 && it.n === 1) S.open[S.char + d.a] = true; return render(); }
   if (d.send) return send();
 });
-$("v-emp").addEventListener("change", (ev) => {
-  const t = ev.target, d = t.dataset;
-  if (t.id === "rDept") { $("rPos").innerHTML = POS[t.value].map((p) => `<option>${esc(p)}</option>`).join(""); return; }
-  if (d.n) { const it = S.draft[d.n] || { n: 0, shots: [], links: [] }; it.n = Math.max(0, parseInt(t.value, 10) || 0); S.draft[d.n] = it; return render(); }
-  if (d.l) { const it = S.draft[d.l] || { n: 0, shots: [], links: [] }; it.links = t.value.split(/\s+/).filter(isLink); it.n = Math.max(it.n, proofs(it)); S.draft[d.l] = it; S.lkOpen = null; return render(); }
-});
-$("v-emp").addEventListener("dragover", (ev) => { const z = ev.target.closest("[data-act]"); if (z) { ev.preventDefault(); } });
+$("v-emp").addEventListener("change", (ev) => { if (ev.target.id === "rDept") $("rPos").innerHTML = POS[ev.target.value].map((p) => `<option>${esc(p)}</option>`).join(""); });
+$("v-emp").addEventListener("keydown", (ev) => { if (ev.target.id === "lnkIn" && ev.key === "Enter") document.querySelector("[data-addlink]")?.click(); });
+$("v-emp").addEventListener("dragover", (ev) => { if (ev.target.closest("[data-act]")) ev.preventDefault(); });
 $("v-emp").addEventListener("drop", (ev) => { const z = ev.target.closest("[data-act]"); if (!z) return; ev.preventDefault(); addShots(z.dataset.act, ev.dataTransfer.files); });
 $("file").addEventListener("change", (ev) => S.fileAct && addShots(S.fileAct, ev.target.files));
 document.addEventListener("paste", (ev) => {
-  if (location.hash.slice(1) !== "emp" && location.hash) return;
-  const me = S.char && emp(S.char); if (!me) return;
+  if (view() !== "emp" || S.screen !== "form") return;
+  const me = emp(S.char);
   const files = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
   ev.preventDefault();
@@ -347,26 +416,27 @@ function register() {
   const pass = $("rPass").value.trim(), name = $("rName").value.trim();
   if (!/^\d{3,8}$/.test(pass) || !name) return toast("Укажите паспорт и имя персонажа");
   const same = roster.find((r) => r.pass === pass && r.org === S.link);
-  if (same) { same.discord = ME; S.char = same.id; toast("Нашли вас в списке сотрудников — персонаж привязан"); }
+  if (same) { same.discord = ME; openForm(same.id); toast("Нашли вас в списке сотрудников — персонаж привязан"); }
   else {
     const other = roster.find((r) => r.pass === pass);
     const r = { id: "r" + nextId++, org: S.link, name, pass, dept: $("rDept").value, pos: $("rPos").value, discord: ME, pending: true, from: other ? other.org : null };
-    roster.push(r); S.char = r.id;
+    roster.push(r); openForm(r.id);
     toast(other ? `Перевод из ${ORGS[other.org].name}: руководство ${ORGS[S.link].name} подтвердит` : "Персонаж добавлен — руководство подтвердит его с первым еженедельником");
   }
-  S.draft = {}; render();
+  render();
 }
 function send() {
-  const me = emp(S.char); const items = {};
-  for (const [id, it] of Object.entries(S.draft)) if (it.n) items[id] = { n: it.n, shots: [...it.shots], links: [...it.links] };
+  const me = emp(S.char), items = {};
+  for (const [id, it] of Object.entries(D(me.id))) if (it.n) items[id] = { n: it.n, shots: [...it.shots], links: [...it.links] };
   if (!Object.keys(items).length) return toast("Отметьте хотя бы одно действие");
   S.subs = S.subs.filter((s) => !(s.emp === me.id && s.status !== "ok"));
   S.subs.push({ id: nextId++, org: me.org, emp: me.id, src: "форма", at: new Date(), status: "new", items });
-  toast(`Отправлено: ${ball(pts(me, items))}. Руководство ${ORGS[me.org].name} увидит отчёт сразу`);
+  S.drafts[me.id] = {}; S.screen = "chars";
+  toast(`Отправлено: ${ball(pts(me, items))}. Руководство ${ORGS[me.org].name} видит отчёт сразу`);
   render();
 }
 
-// ── Руководство LSSD ──
+// ── Разбор Discord, замечания, приём ──
 const norm = (s) => s.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 function parseDiscord(text) {
   const t = text.replace(/_/g, " ");
@@ -404,74 +474,115 @@ function problems(q) {
   return out;
 }
 function accept(q) {
-  const e = emp(q.emp); S.week[e.id] = pts(e, q.items); q.status = "ok"; S.flash = e.id;
+  const e = emp(q.emp); S.week[e.id] = pts(e, q.items); q.status = "ok";
   if (e.pending) { e.pending = false; e.joined = true; if (e.from) { const old = roster.find((r) => r.pass === e.pass && r.org === e.from); if (old) old.left = true; } }
 }
-function renderLead() {
-  const v = $("v-lead");
-  const subs = S.subs.filter((s) => s.org === "lssd").sort((a, b) => (a.status === "new") === (b.status === "new") ? b.at - a.at : a.status === "new" ? -1 : 1);
-  const fresh = subs.filter((s) => s.status === "new");
-  const clean = fresh.filter((q) => !problems(q).length);
-  const team = roster.filter((r) => r.org === "lssd" && !r.left);
-  const missing = team.filter((r) => !r.pending && !S.subs.some((s) => s.emp === r.id));
-  v.innerHTML = `<h1>Еженедельники LSSD · ${WEEK}</h1>
-    <p class="sub">Начальник отдела или руководство открывает очередь: скрины, подсказки, новички. «Принять» — баллы сразу в учёте недели, новичок — сразу в списке сотрудников.</p>
-    <div class="stats">${[["Новых", fresh.length], ["Принято", subs.filter((s) => s.status === "ok").length], ["Возвращено", subs.filter((s) => s.status === "back").length], ["Ещё не сдали", missing.length]].map(([l, x]) => `<div class="stat"><div class="v mono">${x}</div><div class="l">${l}</div></div>`).join("")}
-      <div class="stat" style="display:grid;align-content:center"><button class="btn g s" data-all="1" ${clean.length ? "" : "disabled"}>Принять без замечаний · ${clean.length}</button></div></div>
-    ${missing.length ? `<div class="card" style="margin-bottom:14px;padding:14px"><div class="row"><b style="font-size:14px">Ещё не сдали:</b>${missing.map((r) => pill(r.name + " · " + dept(r).name, dept(r).color)).join("")}</div></div>` : ""}
-    <div class="grid"><div>
-      <div class="card" style="margin-bottom:14px;padding:14px"><div class="row" style="justify-content:space-between"><b style="font-size:14px">Кто по старинке написал в Discord</b><button class="btn s" data-paste="1">${S.pasteOpen ? "Свернуть" : "Вставить текст"}</button></div>
-        ${S.pasteOpen ? `<textarea id="paste" rows="8" style="margin-top:10px" placeholder="Скопируйте сообщение из канала и вставьте сюда"></textarea><div class="row" style="margin-top:10px"><button class="btn p s" data-parse="1">Разобрать</button><button class="btn s" data-ex="1">Подставить пример</button></div>` : ""}</div>
-      ${subs.map(qCard).join("") || `<div class="card sub2">Очередь пуста.</div>`}
-    </div><div class="card"><h2>Ввод недели · LSSD</h2>
-      <table class="t"><thead><tr><th>Сотрудник</th><th>Отдел</th><th class="n">Баллы</th></tr></thead><tbody>
-      ${team.map((r) => `<tr class="${S.flash === r.id ? "flash" : ""}"><td>${esc(r.name)}${r.pending ? ` ${pill("новый", "#a78bfa")}` : ""}</td><td>${pill(dept(r).name, dept(r).color)}</td><td class="n">${S.week[r.id] ?? "—"}</td></tr>`).join("")}
-      </tbody></table><p class="note" style="margin:0">Дальше всё как в приложении сейчас: расчёт премий, отчёт о премиях, выдача.</p></div></div>`;
-  S.flash = null;
+
+// ── Руководство: очередь (список слева, отчёт справа) ──
+function confirmModal(title, text, label, fn, danger = true) {
+  S.modalFn = fn;
+  $("modal").innerHTML = `<div class="card"><h2>${esc(title)}</h2><div class="cap" style="margin:8px 0 18px;font-size:14px">${text}</div><div class="row" style="justify-content:flex-end"><button class="btn" data-mclose="1">Отмена</button><button class="btn p" data-mok="1" style="${danger ? "background:var(--bad);border-color:var(--bad)" : ""}">${esc(label)}</button></div></div>`;
+  $("modal").classList.remove("hide");
 }
-function qCard(q) {
-  const e = emp(q.emp), pr = problems(q);
-  const rows = actsOf(e).filter((a) => q.items[a[0]]).map(([id, name, p]) => {
-    const it = q.items[id];
-    const th = it.shots.slice(0, 4).map((u) => `<button class="th" style="width:46px;height:32px" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""></button>`).join("") + (it.shots.length > 4 ? `<span class="sub2">+${it.shots.length - 4}</span>` : "");
-    return `<tr><td>${esc(name)}<div class="row" style="gap:4px;margin-top:4px">${th}${it.links.length ? `<span class="sub2">ссылок: ${it.links.length}</span>` : ""}</div></td><td class="n">${it.n} × ${p} = ${it.n * p}</td></tr>`;
-  }).join("");
-  const unk = (q.unknown || []).map((u, i) => `<div class="unk"><div style="margin-bottom:6px">«${esc(u.text)}» — <span class="mono">${u.n}</span>. Что это?</div><select data-u="${q.id}:${i}" aria-label="Выбрать действие"><option value="">Выбрать действие…</option>${actsOf(e).map((a) => `<option value="${a[0]}">${esc(a[1])}</option>`).join("")}<option value="-">Не учитывать</option></select></div>`).join("");
-  const st = q.status === "ok" ? pill("принят", "#34d399") : q.status === "back" ? pill("возвращён", "#fb7185") : "";
-  const okLabel = e.pending ? `Принять и добавить в ${esc(dept(e).name)}` : "Принять";
-  return `<div class="q ${q.status !== "new" ? "done" : ""}">
-    <div class="row">${ava(e, 30)}<b>${esc(e.name)}</b>${pill(dept(e).name, dept(e).color)}${pill(q.src, "#b4bacb")}${e.pending ? pill(e.from ? "переход из " + ORGS[e.from].name : "новый сотрудник", "#a78bfa") : ""}${st}<span class="sub2" style="margin-left:auto">${hm(q.at)}</span></div>
-    <table>${rows || `<tr><td class="sub2">Ни одного действия не узнано</td><td></td></tr>`}<tr><td><b>Итого</b>${dept(e).fixed ? ` <span class="sub2">· на ставке, баллы как показатель</span>` : ""}</td><td class="n"><b>${pts(e, q.items)}</b></td></tr></table>
-    ${pr.map((p) => `<div class="warn">⚠ ${esc(p)}</div>`).join("")}${unk}
-    ${q.status === "back" ? `<div class="sub2" style="margin-top:6px">Причина: ${esc(q.reason)}</div>` : ""}
-    ${q.status === "new" ? (S.ret === q.id
-      ? `<div class="row" style="margin-top:10px"><input id="reason" placeholder="Что исправить — сотрудник увидит это у себя" style="flex:1 1 220px"><button class="btn r s" data-back="${q.id}">Вернуть</button><button class="btn s" data-cancel="1">Отмена</button></div>`
-      : `<div class="row" style="margin-top:10px"><button class="btn g s" data-ok="${q.id}">${okLabel}</button><button class="btn r s" data-ret="${q.id}">Вернуть с причиной</button></div>`) : ""}</div>`;
-}
-$("v-lead").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button"); if (!b) return;
-  const d = b.dataset;
-  if (d.zoom) return zoom(d.zoom);
-  if (d.paste) { S.pasteOpen = !S.pasteOpen; return render(); }
-  if (d.ex) { $("paste").value = EX; return; }
-  if (d.parse) {
+function closeModal() { $("modal").classList.add("hide"); S.modalFn = null; }
+$("modal").addEventListener("click", (ev) => {
+  if (ev.target.id === "modal" || ev.target.closest("[data-mclose]")) return closeModal();
+  if (ev.target.closest("[data-mok]")) return S.modalFn && S.modalFn();
+  if (ev.target.closest("[data-ex]")) { $("paste").value = EX; return; }
+  if (ev.target.closest("[data-parse]")) {
     const r = parseDiscord($("paste").value);
     if (r.error) return toast(r.error);
     S.subs = S.subs.filter((s) => !(s.emp === r.emp && s.status === "new"));
-    S.subs.push({ id: nextId++, org: "lssd", src: "Discord", at: new Date(), status: "new", ...r });
-    S.pasteOpen = false; toast("Разобрано и добавлено в очередь"); return render();
+    const q = { id: nextId++, org: "lssd", src: "Discord", at: new Date(), status: "new", ...r };
+    S.subs.push(q); S.filter = "new"; S.sel = q.id; closeModal(); toast("Разобрано и добавлено в очередь"); render();
   }
-  if (d.ok) { const q = S.subs.find((s) => s.id === Number(d.ok)); const wasNew = emp(q.emp).pending; accept(q); toast(wasNew ? "Принято — сотрудник добавлен в список, баллы в учёте" : "Принято — баллы в учёте недели"); }
-  if (d.all) { const list = S.subs.filter((s) => s.org === "lssd" && s.status === "new" && !problems(s).length); list.forEach(accept); toast(`Принято отчётов: ${list.length}`); }
-  if (d.ret) S.ret = Number(d.ret);
-  if (d.cancel) S.ret = null;
-  if (d.back) {
-    const reason = $("reason").value.trim();
-    if (!reason) return toast("Напишите, что исправить");
-    const q = S.subs.find((s) => s.id === Number(d.back)); q.status = "back"; q.reason = reason; S.ret = null; toast("Возвращено — сотрудник увидит причину у себя");
-  }
-  render();
 });
+const lssdSubs = () => S.subs.filter((s) => s.org === "lssd");
+const missingList = () => roster.filter((r) => r.org === "lssd" && !r.pending && !r.left && !S.subs.some((s) => s.emp === r.id));
+function visible() {
+  const qx = (S.q || "").toLowerCase();
+  return lssdSubs().filter((s) => s.status === S.filter && (!qx || emp(s.emp).name.toLowerCase().includes(qx))).sort((a, b) => a.at - b.at);
+}
+function pickSel() {
+  const vis = visible(), miss = missingList();
+  if (typeof S.sel === "string" && miss.some((m) => "m:" + m.id === S.sel)) return;
+  if (!vis.some((s) => s.id === S.sel)) S.sel = vis[0]?.id ?? (miss[0] ? "m:" + miss[0].id : null);
+}
+function listItem(s) {
+  const e = emp(s.emp), pr = problems(s);
+  const icon = s.status === "new" ? (pr.length ? `<span style="color:var(--warn)" title="Есть замечания">${ico("warn")}</span>` : `<span style="color:#A78BFA">${ico("clock")}</span>`) : s.status === "ok" ? `<span style="color:var(--good)">${ico("ok")}</span>` : `<span style="color:var(--warn)">${ico("back")}</span>`;
+  return `<button class="li ${S.sel === s.id ? "on" : ""}" data-sel="${s.id}">${ava(e, 38)}<div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</b><div class="cap">${esc(dept(e).name)}${s.src === "Discord" ? " · Discord" : ""}</div></div><span class="r">${pts(e, s.items)}${icon}</span></button>`;
+}
+function detail() {
+  if (typeof S.sel === "string") {
+    const e = emp(S.sel.slice(2));
+    return `<div class="card det"><div class="row" style="flex-wrap:nowrap;gap:14px">${ava(e, 64)}<div><h2>${esc(e.name)}</h2><div class="cap" style="font-size:14px">${esc(dept(e).name)} · ${esc(e.pos)}</div></div><span class="sp"></span>${stPill("none")}</div>
+      <div class="nest" style="margin-top:20px">Еженедельник за ${WEEK} ещё не сдан.<div class="cap" style="margin-top:4px">Позже сюда можно добавить напоминание ботом в Discord.</div></div></div>`;
+  }
+  const q = S.subs.find((s) => s.id === S.sel);
+  if (!q) return `<div class="card det"><h2>Пусто</h2><p class="cap">В этом списке нет отчётов.</p></div>`;
+  const e = emp(q.emp), pr = problems(q);
+  const badges = [e.pending ? pill(e.from ? "Переход из " + ORGS[e.from].name : "Новый сотрудник", "#FBBF24", "user") : "", q.status !== "new" ? stPill(q.status) : ""].join("");
+  const acts = actsOf(e).filter((a) => q.items[a[0]]).map(([id, name, p]) => {
+    const it = q.items[id], sh = it.shots, max = sh.length > 6 ? 5 : 6;
+    return `<div class="ahd"><h3>${esc(name)}</h3><span class="k">${it.n} × ${p}</span><span class="bpill">${ball(it.n * p)}</span></div>
+      ${sh.length ? `<div class="thumbs">${sh.slice(0, max).map((u) => `<button class="tile" data-zoom="${esc(u)}"><img src="${esc(u)}" alt=""></button>`).join("")}${sh.length > max ? `<button class="tile more" data-zoom="${esc(sh[max])}">+${sh.length - max}</button>` : ""}</div>` : ""}
+      ${it.links.length ? `<div class="lnk">${ico("link")}<span>ссылок на доказательства: ${it.links.length}</span></div>` : ""}${!proofs(it) ? `<div class="cap" style="color:var(--warn)">Без доказательств</div>` : ""}`;
+  }).join("");
+  const unk = (q.unknown || []).map((u, i) => `<li>«${esc(u.text)}» — ${u.n}. Что это? <select data-u="${q.id}:${i}" style="width:auto;font-size:14px;padding:4px 8px;margin-left:4px" aria-label="Выбрать действие"><option value="">выбрать…</option>${actsOf(e).map((a) => `<option value="${a[0]}">${esc(a[1])}</option>`).join("")}<option value="-">не учитывать</option></select></li>`).join("");
+  const warn = pr.length ? `<div class="warnbox" style="margin-top:18px"><div class="row" style="color:var(--warn)">${ico("warn")}<b>Проверьте перед решением</b></div><ul style="margin:6px 0 0;padding-left:22px">${pr.filter((p) => !p.startsWith("Есть неузнанные")).map((p) => `<li>${esc(p)}</li>`).join("")}${unk}</ul></div>` : "";
+  const foot = q.status === "new" ? (S.ret === q.id
+    ? `<label class="cap" for="reason">Что исправить — сотрудник увидит это у себя</label><textarea id="reason" rows="2" style="margin:6px 0 10px"></textarea><div class="row"><button class="btn" data-cancel="1">Отмена</button><span class="sp"></span><button class="btn p" data-back="${q.id}" style="background:var(--warn);border-color:var(--warn);color:#18181b">Вернуть сотруднику</button></div>`
+    : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn big" data-ret="${q.id}">Вернуть с причиной</button><button class="btn p big" data-ok="${q.id}">${e.pending ? "Принять и добавить" : "Принять"}</button></div>
+       <div class="cap" style="margin-top:10px;text-align:center"><span class="kbd">Enter</span> принять · <span class="kbd">R</span> вернуть · <span class="kbd">↑</span> <span class="kbd">↓</span> по списку</div>`)
+    : q.status === "ok" ? `<div class="okbox">Принят — баллы в «Вводе недели»${e.joined ? ", сотрудник добавлен в список" : ""}.</div>` : `<div class="warnbox">Возвращён: «${esc(q.reason)}». Ждём исправленный отчёт.</div>`;
+  return `<div class="card det"><div class="row" style="flex-wrap:nowrap;gap:14px;align-items:flex-start">${ava(e, 64)}<div style="flex:1"><h2>${esc(e.name)}</h2>
+      <div class="cap" style="font-size:14px">${esc(dept(e).name)} · ${q.src === "Discord" ? "из Discord" : "форма"} · ${hm(q.at)} · <button data-copy="${e.pass}" style="color:var(--info)" title="Скопировать">паспорт ${e.pass}</button></div></div><div class="row" style="justify-content:flex-end">${badges}</div></div>
+    ${warn}${acts}<div class="hr"></div><div class="row" style="margin-bottom:16px"><h2>Итого</h2><span class="sp"></span><h2 class="mono">${ball(pts(e, q.items))}</h2></div>
+    ${dept(e).fixed ? `<p class="cap" style="margin:-8px 0 14px">На ставке — баллы как показатель работы, премия по ставке должности.</p>` : ""}${foot}</div>`;
+}
+function renderLead() {
+  pickSel();
+  const all = lssdSubs(), n = (k) => all.filter((s) => s.status === k).length;
+  const clean = all.filter((s) => s.status === "new" && !problems(s).length);
+  const miss = missingList();
+  $("v-lead").innerHTML = `<div class="row" style="margin-bottom:16px;align-items:flex-end"><div><h1>Еженедельники</h1><div class="cap" style="font-size:14px">${ORGS.lssd.name} · ${ORGS.lssd.full}</div></div><span class="sp"></span>
+      <div class="seg" style="margin:0"><button data-wk="1" aria-label="Предыдущая неделя">${ico("left")}</button><span style="padding:7px 10px" class="mono">${WEEK}</span><button data-wk="1" aria-label="Следующая неделя">${ico("right")}</button></div>
+      <button class="btn" data-dc="1">${ico("discord")} Из Discord</button><button class="btn p" data-all="1" ${clean.length ? "" : "disabled"}>Принять без замечаний · ${clean.length}</button></div>
+    <div class="q2"><div class="card list">
+      <div style="position:relative"><span style="position:absolute;left:12px;top:12px;color:var(--mut)">${ico("search")}</span><input id="lsearch" placeholder="Поиск сотрудника" value="${esc(S.q || "")}" style="padding-left:38px"></div>
+      <div class="seg" style="margin:10px 0;width:100%;display:grid;grid-template-columns:repeat(3,1fr)">${[["new", "Новые"], ["ok", "Принятые"], ["back", "Возвращ."]].map(([k, l]) => `<button class="${S.filter === k ? "on" : ""}" data-f="${k}" style="justify-content:center;padding:7px 4px">${l} ${n(k)}</button>`).join("")}</div>
+      ${visible().map(listItem).join("") || `<p class="cap" style="padding:8px 10px">Здесь пусто.</p>`}
+      ${miss.length ? `<div class="sec">Ещё не сдали · ${miss.length}</div>${miss.map((r) => `<button class="li ${S.sel === "m:" + r.id ? "on" : ""}" data-sel="m:${r.id}">${ava(r, 38)}<div style="flex:1"><b>${esc(r.name)}</b><div class="cap">${esc(dept(r).name)}</div></div><span style="color:var(--mut)">${ico("none")}</span></button>`).join("")}` : ""}
+    </div>${detail()}</div>`;
+}
+function nextNew(afterId) {
+  const vis = visible().filter((s) => s.status === "new");
+  S.sel = vis[0]?.id ?? null;
+  if (S.sel == null) { const m = missingList()[0]; S.sel = m ? "m:" + m.id : null; }
+}
+$("v-lead").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.zoom) return zoom(d.zoom);
+  if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast("Паспорт " + d.copy + " скопирован"); } catch { toast("Паспорт: " + d.copy); } return; }
+  if (d.wk) return toast("В демке показана одна неделя");
+  if (d.sel) { S.sel = d.sel.startsWith("m:") ? d.sel : Number(d.sel); S.ret = null; return render(); }
+  if (d.f) { S.filter = d.f; S.sel = null; S.ret = null; return render(); }
+  if (d.dc) { $("modal").innerHTML = `<div class="card"><h2>Отчёт из Discord</h2><p class="cap" style="font-size:14px">Для тех, кто по старинке написал в канал: скопируйте сообщение и вставьте сюда — оно встанет в ту же очередь.</p><textarea id="paste" rows="9" placeholder="Текст сообщения"></textarea><div class="row" style="margin-top:12px"><button class="btn s" data-ex="1">Подставить пример</button><span class="sp"></span><button class="btn" data-mclose="1">Отмена</button><button class="btn p" data-parse="1">Разобрать</button></div></div>`; $("modal").classList.remove("hide"); return $("paste").focus(); }
+  if (d.all) {
+    const list = lssdSubs().filter((s) => s.status === "new" && !problems(s).length);
+    return confirmModal(`Принять ${list.length} без замечаний?`, `<ul style="margin:0;padding-left:20px;color:var(--ink)">${list.map((s) => `<li>${esc(emp(s.emp).name)} — ${ball(pts(emp(s.emp), s.items))}</li>`).join("")}</ul><p style="margin:10px 0 0">Отчёты с замечаниями и новички останутся в очереди.</p>`, "Принять", () => { list.forEach(accept); closeModal(); toast(`Принято отчётов: ${list.length}`); nextNew(); render(); }, false);
+  }
+  if (d.ok) { const q = S.subs.find((s) => s.id === Number(d.ok)); const nw = emp(q.emp).pending; accept(q); toast(nw ? "Принято — сотрудник добавлен в список" : "Принято — баллы в учёте недели"); nextNew(); return render(); }
+  if (d.ret) { S.ret = Number(d.ret); render(); return $("reason").focus(); }
+  if (d.cancel) { S.ret = null; return render(); }
+  if (d.back) {
+    const reason = $("reason").value.trim(); if (!reason) return toast("Напишите, что исправить");
+    const q = S.subs.find((s) => s.id === Number(d.back)); q.status = "back"; q.reason = reason; S.ret = null; toast("Возвращено — сотрудник увидит причину"); nextNew(); return render();
+  }
+});
+$("v-lead").addEventListener("input", (ev) => { if (ev.target.id !== "lsearch") return; S.q = ev.target.value; S.sel = null; render(); const i = $("lsearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
 $("v-lead").addEventListener("change", (ev) => {
   const s = ev.target; if (!s.dataset.u || !s.value) return;
   const [qid, i] = s.dataset.u.split(":").map(Number);
@@ -479,123 +590,116 @@ $("v-lead").addEventListener("change", (ev) => {
   if (s.value !== "-") { const it = q.items[s.value] || { n: 0, shots: [], links: [] }; it.n += u.n; q.items[s.value] = it; S.aliases[u.key] = s.value; toast(`Запомнил: «${u.text}» — это «${act(e, s.value)[1]}»`); }
   q.unknown.splice(i, 1); render();
 });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") { $("lb").classList.add("hide"); closeModal(); return; }
+  if (view() !== "lead" || !$("modal").classList.contains("hide") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+  const ids = [...visible().map((s) => s.id), ...missingList().map((m) => "m:" + m.id)];
+  const i = ids.indexOf(S.sel);
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); S.sel = ids[Math.max(0, Math.min(ids.length - 1, i + (ev.key === "ArrowDown" ? 1 : -1)))]; S.ret = null; return render(); }
+  const q = S.subs.find((s) => s.id === S.sel);
+  if (!q || q.status !== "new") return;
+  if (ev.key === "Enter") { ev.preventDefault(); document.querySelector(`[data-ok="${q.id}"]`)?.click(); }
+  if (ev.key === "r" || ev.key === "к") { ev.preventDefault(); document.querySelector(`[data-ret="${q.id}"]`)?.click(); }
+});
 
 // ── Итоги недели ──
 const team = (org) => roster.filter((r) => r.org === org && !r.pending && !r.left);
 const payOf = (r) => (dept(r).fixed ? RATES[r.pos] || 0 : (S.week[r.id] || 0) * ORGS[r.org].price);
 const fund = (org) => team(org).reduce((s, r) => s + payOf(r), 0);
-function premStatus(org) {
-  const p = S.premium[org];
-  if (!p.status) return pill("не отправлен", "#7d859a");
-  if (p.status === "sent") return pill("на проверке у админов", "#fbbf24");
-  if (p.status === "ok") return pill("одобрен", "#34d399");
-  return pill("возвращён", "#fb7185");
-}
+const sumPts = (org) => team(org).reduce((s, r) => s + (S.week[r.id] || 0), 0);
+const accCount = (org) => S.subs.filter((s) => s.org === org && s.status === "ok").length;
+const premPill = (org) => { const p = S.premium[org]; return p.status === "sent" ? stPill("sent") : p.status === "ok" ? stPill("approved") : p.status === "back" ? stPill("ret") : stPill("draft"); };
 function adminReport() {
-  const t = team("lssd"), acc = S.subs.filter((s) => s.org === "lssd" && s.status === "ok");
-  const sums = {};
-  for (const s of acc) { const e = emp(s.emp); for (const [id, it] of Object.entries(s.items)) { const name = act(e, id)[1]; sums[name] = (sums[name] || 0) + it.n; } }
-  const newbies = roster.filter((r) => r.org === "lssd" && r.joined).length;
-  return [`Отчёт LSSD за неделю ${WEEK}`, "", `Личный состав: ${t.length} чел. (новых за неделю: ${newbies})`, `Еженедельников принято: ${acc.length} из ${t.length}`, "",
-    "Проделанная работа:", ...(Object.keys(sums).length ? Object.entries(sums).map(([k, n]) => `— ${k}: ${n}`) : ["— пока ни одного принятого еженедельника"]), "",
-    `Фонд премий: ${money(fund("lssd"))}`].join("\n");
+  const t = team("lssd"), acc = S.subs.filter((s) => s.org === "lssd" && s.status === "ok"), sums = {};
+  for (const s of acc) { const e = emp(s.emp); for (const [id, it] of Object.entries(s.items)) { const nm = act(e, id)[1]; sums[nm] = (sums[nm] || 0) + it.n; } }
+  return [`${ORGS.lssd.full} · ${WEEK}`, `Личный состав: ${t.length} чел., новых за неделю: ${roster.filter((r) => r.org === "lssd" && r.joined).length}.`, `Принято еженедельников: ${acc.length} из ${t.length}. Начислено ${ball(sumPts("lssd"))}.`, "",
+    "Проделанная работа:", ...(Object.keys(sums).length ? Object.entries(sums).map(([k, n]) => `— ${k}: ${n}`) : ["— пока ни одного принятого еженедельника"]), "", `Фонд премий — ${money(fund("lssd"))}.`].join("\n");
 }
 function renderSums() {
-  const t = team("lssd"), p = S.premium.lssd;
-  const anyOk = S.subs.some((s) => s.org === "lssd" && s.status === "ok");
-  $("v-sums").innerHTML = `<h1>Итоги недели LSSD · ${WEEK}</h1>
-    <p class="sub">Оба документа собираются сами из принятых еженедельников. Руководство только проверяет и отправляет.</p>
-    <div class="card" style="margin-bottom:14px"><div class="row"><b>Отчёт о премиях</b>${premStatus("lssd")}<span style="flex:1"></span>
-      <button class="btn p s" data-psend="1" ${anyOk && p.status !== "sent" && p.status !== "ok" ? "" : "disabled"}>${p.status === "back" ? "Отправить заново" : "Отправить админам на проверку"}</button></div>
-      ${p.status === "back" ? `<div class="bad">Админ вернул: «${esc(p.comment)}»</div>` : ""}${!anyOk ? `<p class="sub2" style="margin:8px 0 0">Сначала примите хотя бы один еженедельник во вкладке «Руководство LSSD».</p>` : ""}</div>
-    <div class="grid"><div class="card"><h2>Отчёт о премиях · ${money(fund("lssd"))}</h2><div style="overflow-x:auto">
-      <table class="t"><thead><tr><th>Сотрудник</th><th>Отдел</th><th class="n">Баллы</th><th class="n">Премия</th></tr></thead><tbody>
-      ${t.map((r) => `<tr><td>${esc(r.name)}<div class="sub2">${esc(r.pos)}</div></td><td>${pill(dept(r).name, dept(r).color)}</td><td class="n">${S.week[r.id] ?? "—"}</td><td class="n">${payOf(r) ? money(payOf(r)) : "—"}${dept(r).fixed ? `<div class="sub2">ставка</div>` : ""}</td></tr>`).join("")}
-      <tr><td colspan="3"><b>Итого</b></td><td class="n"><b>${money(fund("lssd"))}</b></td></tr></tbody></table></div>
-      <p class="note" style="margin:0">Балл стоит ${money(ORGS.lssd.price)}. Офис шерифа на ставке: шериф 250 000 $, заместитель 200 000 $. Кто не сдал — 0.</p></div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Отчёт для администрации</h2><button class="btn s" data-copy="1">Скопировать</button></div>
-      <pre class="doc" id="adm" style="margin-top:12px">${esc(adminReport())}</pre>
-      <p class="note" style="margin:10px 0 0">Числа сложены из принятых еженедельников. В приложении это ложится в шаблон отчёта губернатору.</p></div></div>`;
+  const t = team("lssd"), p = S.premium.lssd, canSend = accCount("lssd") > 0 && p.status !== "sent" && p.status !== "ok";
+  const kpi = (icon, label, val, color) => `<div class="kpi"><span class="ic">${ico(icon)}</span><div><div class="cap">${label}</div><div class="v" style="${color ? "color:" + color : ""}">${val}</div></div></div>`;
+  $("v-sums").innerHTML = `<div style="margin-bottom:16px"><h1>Итоги недели</h1><div class="cap" style="font-size:14px">${ORGS.lssd.name} · ${WEEK} · всё собрано из принятых еженедельников</div></div>
+    <div class="card"><div class="row" style="margin-bottom:16px"><h2>Отчёт о премиях</h2>${premPill("lssd")}<span class="sp"></span><button class="btn p" data-psend="1" ${canSend ? "" : "disabled"}>${p.status === "back" ? "Отправить повторно" : "Отправить админам"}</button></div>
+      ${p.status === "back" ? `<div class="warnbox" style="margin-bottom:14px"><b>Админ вернул:</b> ${esc(p.comment)}</div>` : ""}${!accCount("lssd") ? `<div class="nest cap" style="margin-bottom:14px">Сначала примите хотя бы один еженедельник в очереди.</div>` : ""}
+      <div class="kpis">${kpi("ok", "Принято", `${accCount("lssd")} из ${t.length}`)}${kpi("chart", "Баллы", sumPts("lssd"))}${kpi("coins", "Фонд премий", money(fund("lssd")), "var(--res)")}</div>
+      <div style="overflow-x:auto;margin-top:16px"><table style="min-width:560px"><thead><tr><th>Сотрудник</th><th>Отдел</th><th class="n">Баллы</th><th class="n">Премия</th></tr></thead><tbody>
+      ${t.map((r) => `<tr><td><div class="row" style="flex-wrap:nowrap">${ava(r, 30)}<div><b>${esc(r.name)}</b><div class="cap">${esc(r.pos)}</div></div></div></td><td>${esc(dept(r).name)}</td><td class="n">${S.week[r.id] ?? "—"}</td><td class="n">${payOf(r) ? money(payOf(r)) : "—"}${dept(r).fixed ? `<div class="cap">ставка</div>` : ""}</td></tr>`).join("")}</tbody></table></div>
+      <p class="cap" style="margin:12px 0 0">Балл — ${money(ORGS.lssd.price)}. Офис шерифа на ставке: шериф 250 000 $, заместитель 200 000 $. Кто не сдал или не принят — 0.</p></div>
+    <div class="card" style="margin-top:16px"><div class="row" style="margin-bottom:12px"><h2>Текст для администрации</h2><span class="sp"></span><button class="btn s" data-copy="1">${ico("copy")} Копировать</button></div><pre class="doc">${esc(adminReport())}</pre>
+      <p class="cap" style="margin:10px 0 0">Собирается из тех же данных, что и таблица, — обновляется сам. В приложении ложится в шаблон отчёта губернатору.</p></div>`;
 }
 $("v-sums").addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.psend) { S.premium.lssd = { status: "sent", at: new Date() }; toast("Отчёт о премиях отправлен админам сервера"); render(); }
-  if (b.dataset.copy) { try { await navigator.clipboard.writeText(adminReport()); toast("Отчёт скопирован"); } catch { toast("Браузер не дал скопировать — выделите текст вручную"); } }
+  if (b.dataset.copy) { try { await navigator.clipboard.writeText(adminReport()); toast("Текст скопирован"); } catch { toast("Браузер не дал скопировать — выделите текст вручную"); } }
 });
 
 // ── Админ сервера ──
+const CONNECT = ["Назначить руководителя", "Добавить отделы и действия", "Настроить баллы и ставки", "Проверить пробный отчёт", "Открыть приём — ссылка в канал"];
 function renderAdmin() {
-  const live = ["lssd", "ems"].map((k) => {
-    const subsOk = S.subs.filter((s) => s.org === k && s.status === "ok").length;
-    return `<tr><td>${pill(ORGS[k].name, ORGS[k].color)} <span class="sub2">${ORGS[k].full}</span></td><td>${k === "lssd" ? pill("пилот", "#a78bfa") : pill("подключена", "#34d399")}</td><td class="n">${team(k).length}</td><td class="n">${subsOk} / ${team(k).length}</td><td>${premStatus(k)}</td><td class="n">${money(fund(k))}</td></tr>`;
-  }).join("");
-  const others = OTHER.map(([n, full, c, people]) => `<tr><td>${pill(n, c)} <span class="sub2">${full}</span></td><td>${S.issued?.[n] ? pill("ссылка выдана", "#22d3ee") : `<button class="btn s" data-issue="${n}">Подключить</button>`}</td><td class="n">${people}</td><td class="n">—</td><td class="sub2">пока по старинке</td><td class="n">—</td></tr>`).join("");
-  const reviews = Object.entries(S.premium).filter(([, p]) => p.status === "sent").map(([k, p]) => `<div class="q"><div class="row">${pill(ORGS[k].name, ORGS[k].color)}<b>Отчёт о премиях · ${WEEK}</b><span class="sub2" style="margin-left:auto">${hm(p.at)}</span></div>
-    <div class="sub2" style="margin-top:6px">${team(k).length} чел. · фонд ${money(fund(k))} · еженедельников принято: ${S.subs.filter((s) => s.org === k && s.status === "ok").length}</div>
-    ${S.retPrem === k ? `<div class="row" style="margin-top:10px"><input id="pReason" placeholder="Что исправить" style="flex:1 1 220px"><button class="btn r s" data-pback="${k}">Вернуть</button><button class="btn s" data-pcancel="1">Отмена</button></div>`
-      : `<div class="row" style="margin-top:10px"><button class="btn g s" data-pok="${k}">Одобрить</button><button class="btn r s" data-pret="${k}">Вернуть с комментарием</button><button class="btn s" data-goto="${k}">Открыть отчёт</button></div>`}</div>`).join("");
+  const rows = ["lssd", "ems"].map((k) => `<tr class="click" data-org="${k}"><td><div class="row"><span style="width:10px;height:10px;border-radius:50%;background:${ORGS[k].color}"></span><b>${esc(ORGS[k].full)}</b><span class="cap">${ORGS[k].name}</span></div></td><td class="n">${team(k).length}</td><td class="n">${accCount(k)}</td><td>${premPill(k)}</td><td class="n">${money(fund(k))}</td></tr>`).join("")
+    + OTHER.map(([n, full, c, people]) => `<tr><td><div class="row"><span style="width:10px;height:10px;border-radius:50%;background:${c}"></span><b>${esc(full)}</b><span class="cap">${n}</span></div></td><td class="n">${people}</td><td class="n">—</td><td>${S.conn === n ? pill("подключается", "#60A5FA", "clock") : `<button class="btn s" data-conn="${n}">Подключить</button>`}</td><td class="n cap">по старинке</td></tr>`).join("");
+  const rev = Object.entries(S.premium).filter(([, p]) => p.status === "sent").map(([k, p]) => `<div class="nest" style="margin-bottom:10px"><div class="row"><span style="width:10px;height:10px;border-radius:50%;background:${ORGS[k].color}"></span><b>${esc(ORGS[k].full)}</b><span class="cap">отчёт о премиях · ${WEEK} · отправлен ${hm(p.at)}</span></div>
+    <div class="row" style="margin-top:8px;gap:18px"><span>Людей <b class="mono">${team(k).length}</b></span><span>Принято <b class="mono">${accCount(k)}</b></span><span>Баллы <b class="mono">${sumPts(k)}</b></span><span>Фонд <b class="mono" style="color:var(--res)">${money(fund(k))}</b></span></div>
+    ${S.retPrem === k ? `<textarea id="pReason" rows="2" placeholder="Комментарий для руководства фракции" style="margin-top:10px"></textarea><div class="row" style="margin-top:8px"><button class="btn s" data-pcancel="1">Отмена</button><span class="sp"></span><button class="btn s" data-pback="${k}" style="border-color:var(--warn);color:var(--warn)">Вернуть</button></div>`
+      : `<div class="row" style="margin-top:10px">${k === "lssd" ? `<button class="btn s" data-org="lssd">Открыть список премий</button>` : ""}<span class="sp"></span><button class="btn s" data-pret="${k}">Вернуть с комментарием</button><button class="btn p s" data-pok="${k}">Одобрить</button></div>`}</div>`).join("");
   const byDc = {};
   for (const r of roster) if (r.discord && !r.left) (byDc[r.discord] = byDc[r.discord] || []).push(r);
-  const links = Object.entries(byDc).filter(([, l]) => l.length > 1).map(([dc, l]) => `<div class="row" style="margin-top:8px"><span class="pill" style="background:color-mix(in srgb,var(--dc) 20%,transparent);color:#aab3ff">Discord: ${esc(dc)}</span>${l.map((r) => pill(`${r.name} · ${ORGS[r.org].name}`, ORGS[r.org].color)).join("")}</div>`).join("");
-  $("v-admin").innerHTML = `<h1>Админ сервера: все гос. фракции</h1>
-    <p class="sub">Одна картина по всем подключённым фракциям: кто сдал, какие фонды, что ждёт проверки. Каждая фракция при этом видит только себя.</p>
-    <div class="card"><h2>Отчёты о премиях на проверке</h2>${reviews || `<p class="sub2" style="margin:0">Сейчас ничего не ждёт решения.</p>`}</div>
-    <div class="card"><h2>Фракции</h2><div style="overflow-x:auto"><table class="t" style="min-width:640px"><thead><tr><th>Фракция</th><th>Подключение</th><th class="n">Людей</th><th class="n">Еженедельники</th><th>Отчёт о премиях</th><th class="n">Фонд</th></tr></thead><tbody>${live}${others}</tbody></table></div></div>
-    <div class="card"><h2>Как внедряем</h2><div class="phase">
-      <div><b>1. Пилот в LSSD</b><div class="sub2">Одна-две недели: еженедельники через форму, Discord как запасной вариант. Правим действия и баллы по ходу.</div></div>
-      <div><b>2. Остальные гос. фракции</b><div class="sub2">По одной: админ нажимает «Подключить», руководство фракции настраивает отделы и действия, кидает свою ссылку в канал.</div></div>
-      <div><b>3. Отчёты без Discord</b><div class="sub2">Еженедельники, премии и отчёты администрации — в одном месте. Discord остаётся только для входа.</div></div></div></div>
-    <div class="card"><label class="sw"><input type="checkbox" id="showLink" ${S.showLink ? "checked" : ""}> Показывать админам, какие персонажи принадлежат одному человеку</label>
-      <p class="sub2" style="margin:6px 0 0">Персонаж = одна фракция; у одного человека их может быть несколько, премии в каждой — свои. Нужно ли админам видеть эту связь, решаете вы.</p>
-      ${S.showLink ? links || `<p class="sub2">Нет людей с персонажами в нескольких фракциях. Зарегистрируйте второго персонажа по ссылке EMS во вкладке «Сотрудник».</p>` : ""}</div>`;
+  const links = Object.entries(byDc).filter(([, l]) => l.length > 1).map(([dc, l]) => `<div class="row" style="margin-top:10px">${pill("Discord: " + dc, "#8B9BFF", "discord")}${l.map((r) => pill(`${r.name} · ${ORGS[r.org].name}`, ORGS[r.org].color)).join("")}</div>`).join("");
+  $("v-admin").innerHTML = `<div style="margin-bottom:16px"><h1>Проверка администрацией</h1><div class="cap" style="font-size:14px">Админ сервера · все гос. фракции · ${WEEK}</div></div>
+    <div class="card"><h2 style="margin-bottom:12px">Ждут решения</h2>${rev || `<p class="cap" style="margin:0">Сейчас ничего не ждёт решения.</p>`}</div>
+    <div class="card" style="margin-top:16px"><h2>Обзор всех фракций</h2><p class="cap" style="margin:4px 0 8px">Нажатие на строку открывает список премий. Каждая фракция видит только себя.</p><div style="overflow-x:auto"><table style="min-width:620px"><thead><tr><th>Фракция</th><th class="n">Людей</th><th class="n">Принято</th><th>Статус</th><th class="n">Фонд</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${S.conn ? `<div class="nest" style="margin-top:14px"><b>Подключение: ${S.conn}</b><div class="stepsList">${CONNECT.map((t, i) => `<div><b>${String(i + 1).padStart(2, "0")}</b>${t}</div>`).join("")}</div></div>` : ""}</div>
+    <div class="card" style="margin-top:16px"><h2>Как внедряем</h2><div class="stepsList"><div><b>ЭТАП 1</b>Пилот в LSSD: одна-две недели, Discord как запасной вариант, правим действия и баллы по ходу.</div><div><b>ЭТАП 2</b>Остальные гос. фракции по одной: «Подключить» → пять шагов настройки → ссылка в канал фракции.</div><div><b>ЭТАП 3</b>Еженедельники, премии и отчёты администрации — в одном месте. Discord только для входа.</div></div></div>
+    <div class="card" style="margin-top:16px"><label class="row" style="cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="showLink" ${S.showLink ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--act)"> <b>Показывать админам персонажей одного человека</b></label>
+      <p class="cap" style="margin:6px 0 0">Персонаж — одна фракция. У человека их может быть несколько, премии в каждой свои. Нужна ли админам эта связь — решаете вы.</p>${S.showLink ? links || `<p class="cap">Пока нет людей с персонажами в нескольких фракциях. Зарегистрируйте второго персонажа по ссылке EMS на вкладке «Сотрудник».</p>` : ""}</div>`;
 }
 $("v-admin").addEventListener("click", (ev) => {
-  const b = ev.target.closest("button"); if (!b) return;
+  const b = ev.target.closest("button,tr[data-org]"); if (!b) return;
   const d = b.dataset;
-  if (d.issue) { S.issued = { ...(S.issued || {}), [d.issue]: true }; toast(`${d.issue}: руководство получит свою ссылку и настроит отделы и действия`); }
+  if (d.org) { if (d.org === "lssd") { location.hash = "sums"; return; } return toast("В демке подробно показана только LSSD"); }
+  if (d.conn) { S.conn = d.conn; toast(`${d.conn}: пять шагов настройки — и своя ссылка в канал`); }
   if (d.pok) { S.premium[d.pok] = { status: "ok" }; toast(`Отчёт о премиях ${ORGS[d.pok].name} одобрен — можно выдавать`); }
   if (d.pret) S.retPrem = d.pret;
   if (d.pcancel) S.retPrem = null;
-  if (d.pback) { const c = $("pReason").value.trim(); if (!c) return toast("Напишите, что исправить"); S.premium[d.pback] = { status: "back", comment: c }; S.retPrem = null; toast("Возвращено руководству фракции"); }
-  if (d.goto) { if (d.goto === "lssd") { location.hash = "sums"; return; } toast("В демке подробно показана только LSSD"); }
+  if (d.pback) { const c = $("pReason").value.trim(); if (!c) return toast("Напишите комментарий"); S.premium[d.pback] = { status: "back", comment: c }; S.retPrem = null; toast("Возвращено руководству фракции"); }
   render();
 });
 $("v-admin").addEventListener("change", (ev) => { if (ev.target.id === "showLink") { S.showLink = ev.target.checked; render(); } });
 
-// ── Вкладки, сценарий показа, лайтбокс ──
-const VIEWS = [["emp", "Сотрудник"], ["lead", "Руководство LSSD"], ["sums", "Итоги недели"], ["admin", "Админ сервера"]];
+// ── Вкладки и сценарий показа ──
+const VIEWS = [["emp", "Сотрудник"], ["lead", "Очередь LSSD"], ["sums", "Итоги недели"], ["admin", "Админ сервера"]];
 const TOUR = [
-  ["emp", "Сотрудник открывает ссылку LSSD и входит через Discord", "Ссылку руководство один раз закрепляет в канале. Вход через Discord — и система знает человека и его персонажей."],
-  ["emp", "Заполняет еженедельник", "Только действия своего отдела, числа и скрины прямо в форме (кнопкой, перетаскиванием или Ctrl+V). Баллы считаются сами."],
-  ["lead", "Руководство принимает", "Очередь со скринами и подсказками: мало доказательств, неверный итог, новичок. «Принять» — баллы в учёте, новичок в списке."],
-  ["sums", "Итоги недели собираются сами", "Отчёт о премиях и отчёт для администрации — из принятых еженедельников. Отправить админам — одна кнопка."],
-  ["admin", "Админ сервера проверяет", "Видит все гос. фракции и одобряет или возвращает отчёт о премиях с комментарием."],
-  ["emp", "Сотрудник видит результат", "В «Мои еженедельники»: принят и сколько баллов, или что исправить. Без пингов и веток в Discord."],
-  ["admin", "Дальше — остальные госки", "LSSD — пилот. Затем каждая фракция получает свою ссылку. Персонаж одной фракции — один еженедельник, у человека их может быть несколько."],
+  ["emp", "Сотрудник входит по ссылке фракции", "Руководство один раз закрепляет ссылку в канале. Вход через Discord — и система знает человека и его персонажей.", () => { S.discord = null; S.screen = "login"; S.link = "lssd"; }],
+  ["emp", "Заполняет еженедельник за 1–2 минуты", "Счётчики по действиям своего отдела, скрины прямо в форме. Баллы считаются сами, черновик сохраняется.", () => { S.discord = ME; S.link = "lssd"; if (lastSub("r3")?.status !== "new") openForm("r3"); else S.screen = "chars"; }],
+  ["lead", "Руководство проверяет очередь", "Список слева, отчёт справа. Замечания подсвечены, новички отмечены. Принять или вернуть — и сразу следующий.", () => {}],
+  ["sums", "Итоги недели собираются сами", "Отчёт о премиях и текст для администрации — из принятых еженедельников. «Отправить админам» — одна кнопка.", () => {}],
+  ["admin", "Администрация одобряет", "Все гос. фракции в одной таблице. Одобрить или вернуть с комментарием.", () => {}],
+  ["emp", "Сотрудник видит результат", "В «Моих еженедельниках»: принят и сколько баллов, или что исправить. Без пингов и веток в Discord.", () => { S.discord = ME; S.screen = "chars"; }],
+  ["admin", "Дальше — остальные госки", "LSSD — пилот. Затем каждая фракция: пять шагов настройки и своя ссылка. Персонаж — одна фракция, у человека их может быть несколько.", () => {}],
 ];
 function view() { const h = location.hash.slice(1); return VIEWS.some((v) => v[0] === h) ? h : "emp"; }
 function render() {
   const cur = view();
-  const newLead = S.subs.filter((s) => s.org === "lssd" && s.status === "new").length;
-  const newAdm = Object.values(S.premium).filter((p) => p.status === "sent").length;
-  $("tabs").innerHTML = VIEWS.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "lead" && newLead ? `<b>${newLead}</b>` : ""}${k === "admin" && newAdm ? `<b>${newAdm}</b>` : ""}</a>`).join("");
+  const nLead = lssdSubs().filter((s) => s.status === "new").length, nAdm = Object.values(S.premium).filter((p) => p.status === "sent").length;
+  $("tabs").innerHTML = VIEWS.map(([k, l]) => `<a href="#${k}" class="${cur === k ? "on" : ""}">${l}${k === "lead" && nLead ? `<span class="cnt">${nLead}</span>` : ""}${k === "admin" && nAdm ? `<span class="cnt">${nAdm}</span>` : ""}</a>`).join("");
   const [, title, hint] = TOUR[S.tour];
+  $("tour").style.setProperty("--p", ((S.tour + 1) / TOUR.length) * 100 + "%");
   $("tour").innerHTML = `<div class="steps">${TOUR.map((t, i) => `<button class="st ${i === S.tour ? "on" : i < S.tour ? "past" : ""}" data-t="${i}" title="${esc(t[1])}">${i + 1}</button>`).join("")}</div>
-    <div class="tx"><b>Шаг ${S.tour + 1}. ${esc(title)}</b><span>${esc(hint)}</span></div>
-    <div class="row"><button class="btn s" data-t="${Math.max(0, S.tour - 1)}" ${S.tour ? "" : "disabled"}>← Назад</button><button class="btn p s" data-t="${Math.min(TOUR.length - 1, S.tour + 1)}" ${S.tour < TOUR.length - 1 ? "" : "disabled"}>Дальше →</button></div>`;
+    <div class="tx"><b>${esc(title)}</b><span>${esc(hint)}</span></div>
+    <div class="row"><button class="btn s" data-t="${Math.max(0, S.tour - 1)}" ${S.tour ? "" : "disabled"}>${ico("left")} Назад</button><button class="btn p s" data-t="${Math.min(TOUR.length - 1, S.tour + 1)}" ${S.tour < TOUR.length - 1 ? "" : "disabled"}>Дальше ${ico("right")}</button></div>`;
   for (const [k] of VIEWS) $("v-" + k).classList.toggle("hide", k !== cur);
   ({ emp: renderEmp, lead: renderLead, sums: renderSums, admin: renderAdmin })[cur]();
 }
 $("tour").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-t]"); if (!b || b.disabled) return;
-  S.tour = Number(b.dataset.t);
+  S.tour = Number(b.dataset.t); TOUR[S.tour][3]();
   const target = TOUR[S.tour][0];
   if (view() !== target) location.hash = target; else render();
   window.scrollTo({ top: 0 });
 });
 function zoom(u) { const lb = $("lb"); lb.querySelector("img").src = u; lb.classList.remove("hide"); }
 $("lb").addEventListener("click", () => $("lb").classList.add("hide"));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("lb").classList.add("hide"); });
 window.addEventListener("hashchange", () => { render(); window.scrollTo({ top: 0 }); });
 S.premium.ems = { status: "sent", at: ago(200) };
 render();

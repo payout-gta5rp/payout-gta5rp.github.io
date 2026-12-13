@@ -24,6 +24,8 @@
 
 ## Как добавить владельца
 
+Сначала новый владелец включает двухфакторную защиту на своих аккаунтах GitHub, Supabase, Discord и почты: в организации GitHub она обязательна, без неё приглашение не примется.
+
 - **GitHub**: организация → People → Invite member → роль **Owner**.
 - **Supabase**: организация → Team → Invite → роль **Owner**.
 - **Discord**: Developer Portal → Teams → `Payout` → Invite → роль Admin / Owner.

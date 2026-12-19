@@ -4,6 +4,7 @@
  * Библиотека docx подгружается только при скачивании.
  */
 import { lineText, reportPeriod, safeUrl, type ReportData } from "@/lib/report";
+import { splitSignName } from "@/lib/signature";
 
 export interface ReportDocxInput {
   report: ReportData;
@@ -12,14 +13,17 @@ export interface ReportDocxInput {
   departments: string;
   /** Эмблема в PNG (Word не понимает WebP). */
   emblemPng?: Uint8Array;
+  /** Рукописная подпись картинкой; без неё подпись пишется обычным текстом. */
+  signaturePng?: { data: Uint8Array; width: number; height: number } | null;
 }
 
 const FONT = "Times New Roman";
 
-export async function buildReportDocx({ report: r, start, short, departments, emblemPng }: ReportDocxInput): Promise<Blob> {
+export async function buildReportDocx({ report: r, start, short, departments, emblemPng, signaturePng }: ReportDocxInput): Promise<Blob> {
   const d = await import("docx");
   const { AlignmentType, BorderStyle, Document, ExternalHyperlink, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } = d;
   const period = reportPeriod(start);
+  const sign = splitSignName(r.signName);
   const pt = (n: number) => n * 2; // docx меряет кегль в половинах пункта
   const text = (t: string, o: { size?: number; bold?: boolean; color?: string } = {}) =>
     new TextRun({ text: t, font: FONT, size: pt(o.size ?? 12), bold: o.bold, color: o.color });
@@ -114,7 +118,12 @@ export async function buildReportDocx({ report: r, start, short, departments, em
           }),
           ...lines,
           para([text(r.signTitle, { size: 14, bold: true })], { center: true, before: 720 }),
-          ...(r.signName.trim() ? [para([text(r.signName, { size: 13, color: "666666" })], { center: true, before: 80 })] : []),
+          ...(sign.name ? [para([text(sign.name, { size: 13, color: "666666" })], { center: true, before: 80 })] : []),
+          ...(signaturePng
+            ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 40 }, children: [new ImageRun({ type: "png", data: signaturePng.data, transformation: { width: signaturePng.width, height: signaturePng.height } })] })]
+            : sign.sign
+              ? [para([text(sign.sign, { size: 13, color: "666666" })], { center: true, before: 80 })]
+              : []),
           para([text(`Итог по премиям: ${r.bonusTotal.trim() || "…"}`, { size: 14, bold: true })], { center: true, before: 120 }),
         ],
       },
@@ -139,9 +148,12 @@ export async function emblemToPng(dataUrl: string): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-export async function downloadReportDocx(input: Omit<ReportDocxInput, "emblemPng"> & { emblem?: string }) {
+export async function downloadReportDocx(input: Omit<ReportDocxInput, "emblemPng" | "signaturePng"> & { emblem?: string }) {
   const emblemPng = input.emblem ? await emblemToPng(input.emblem).catch(() => undefined) : undefined;
-  const blob = await buildReportDocx({ ...input, emblemPng });
+  const { sign } = splitSignName(input.report.signName);
+  const { signaturePng: draw } = await import("@/components/Signature");
+  const signaturePng = sign ? await draw(sign, `${input.short}|${input.start}`).catch(() => null) : null;
+  const blob = await buildReportDocx({ ...input, emblemPng, signaturePng });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `${input.short}_отчёт_${reportPeriod(input.start).replace(/ /g, "")}.docx`;

@@ -1,4 +1,6 @@
+import { Signature } from "@/components/Signature";
 import { lineText, reportPeriod, safeUrl, type ReportData } from "@/lib/report";
+import { splitSignName } from "@/lib/signature";
 
 /**
  * Отчёт губернатору в виде листа документа: так он выглядит в .docx и по публичной ссылке.
@@ -18,6 +20,7 @@ export function ReportDocument({
   emblem?: string;
 }) {
   const period = reportPeriod(start);
+  const sign = splitSignName(r.signName);
   return (
     <article className="report-paper mx-auto w-full max-w-[720px] rounded-xl bg-[#fbfaf7] px-6 py-8 text-[#1d1f24] shadow-[0_30px_80px_-30px_rgb(0_0_0/0.8)] sm:px-12 sm:py-12 print:max-w-none print:rounded-none print:shadow-none">
       <header className="flex items-start justify-between gap-6">
@@ -86,7 +89,8 @@ export function ReportDocument({
 
       <footer className="mt-12 border-t border-[#e4e1d8] pt-8 text-center">
         <div className="text-[18px] font-bold">{r.signTitle}</div>
-        {r.signName.trim() && <div className="mt-1 text-[16px] text-[#666]">{r.signName}</div>}
+        {sign.name && <div className="mt-1 text-[16px] text-[#666]">{sign.name}</div>}
+        {sign.sign && <Signature text={sign.sign} doc={`${short}|${start}`} className="mt-1 inline-block" />}
         <div className="mt-2 text-[17px] font-bold">Итог по премиям: {r.bonusTotal.trim() || "…"}</div>
       </footer>
     </article>

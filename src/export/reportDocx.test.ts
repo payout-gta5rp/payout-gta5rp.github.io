@@ -22,4 +22,19 @@ describe("отчёт губернатору .docx", () => {
     expect(rels).toContain("https://imgur.com/a/x");
     expect(rels).not.toContain("javascript:");
   });
+
+  it("подпись: имя текстом, роспись картинкой; без картинки — текстом", async () => {
+    const r = defaultReport({ short: "LSSD" });
+    r.signName = "Aori McLaren - A.McLaren";
+    // 1×1 PNG
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+    const withImg = await JSZip.loadAsync(await (await buildReportDocx({ report: r, start: "2026-11-16", short: "LSSD", departments: "", signaturePng: { data: png, width: 120, height: 40 } })).arrayBuffer());
+    const xml = (await withImg.file("word/document.xml")!.async("string")).replace(/<[^>]+>/g, "");
+    expect(xml).toContain("Aori McLaren");
+    expect(xml).not.toContain("A.McLaren");
+    expect(Object.keys(withImg.files).some((f) => f.startsWith("word/media/"))).toBe(true);
+
+    const plain = await JSZip.loadAsync(await (await buildReportDocx({ report: r, start: "2026-11-16", short: "LSSD", departments: "" })).arrayBuffer());
+    expect((await plain.file("word/document.xml")!.async("string")).replace(/<[^>]+>/g, "")).toContain("A.McLaren");
+  });
 });
